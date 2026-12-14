@@ -1362,8 +1362,8 @@
 </div>
 <script>
   const civicsPage=document.getElementById('civicsPage');
-  document.getElementById('maskBtn').addEventListener('click',()=>{civicsPage.hidden=false;});
-  document.getElementById('maskBackBtn').addEventListener('click',()=>{civicsPage.hidden=true;});
+  const maskBtn=document.getElementById('maskBtn');maskBtn.addEventListener('click',()=>{civicsPage.hidden=false;maskBtn.style.display='none';});
+  document.getElementById('maskBackBtn').addEventListener('click',()=>{civicsPage.hidden=true;maskBtn.style.display='flex';});
 </script>
 
 </body>
