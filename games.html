@@ -1487,6 +1487,26 @@ h1{font-size:36px;margin:0}p{color:#aab}
   document.getElementById(&#x27;quizBtn&#x27;).addEventListener(&#x27;click&#x27;,startQuiz);
 })();
 &lt;/script&gt;
+&lt;script&gt;
+(function(){
+  var origRAF=window.requestAnimationFrame.bind(window);
+  var queued=[], paused=false;
+  window.requestAnimationFrame=function(cb){
+    if(paused){queued.push(cb);return 0;}
+    return origRAF(cb);
+  };
+  var civics=document.getElementById(&#x27;civicsPage&#x27;);
+  var mask=document.getElementById(&#x27;maskBtn&#x27;);
+  var back=document.getElementById(&#x27;maskBackBtn&#x27;);
+  if(!civics||!mask||!back) return;
+  mask.addEventListener(&#x27;click&#x27;,function(){paused=true;});
+  back.addEventListener(&#x27;click&#x27;,function(){
+    paused=false;
+    var q=queued;queued=[];
+    q.forEach(function(cb){origRAF(cb);});
+  });
+})();
+&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 </template>
@@ -2638,6 +2658,26 @@ requestAnimationFrame(loop);
   }
   function startQuiz(){order=shuffle(QUIZ.slice());qi=0;score=0;quizBox.hidden=false;showQ();}
   document.getElementById(&#x27;quizBtn&#x27;).addEventListener(&#x27;click&#x27;,startQuiz);
+})();
+&lt;/script&gt;
+&lt;script&gt;
+(function(){
+  var origRAF=window.requestAnimationFrame.bind(window);
+  var queued=[], paused=false;
+  window.requestAnimationFrame=function(cb){
+    if(paused){queued.push(cb);return 0;}
+    return origRAF(cb);
+  };
+  var civics=document.getElementById(&#x27;civicsPage&#x27;);
+  var mask=document.getElementById(&#x27;maskBtn&#x27;);
+  var back=document.getElementById(&#x27;maskBackBtn&#x27;);
+  if(!civics||!mask||!back) return;
+  mask.addEventListener(&#x27;click&#x27;,function(){paused=true;});
+  back.addEventListener(&#x27;click&#x27;,function(){
+    paused=false;
+    var q=queued;queued=[];
+    q.forEach(function(cb){origRAF(cb);});
+  });
 })();
 &lt;/script&gt;
 &lt;/body&gt;
