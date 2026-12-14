@@ -1018,5 +1018,136 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 <a href="games.html" aria-label="ゲーム一覧" style="position:fixed;left:10px;top:10px;z-index:9997;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.92);color:#222;font:800 14px system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent;">☰ ゲーム一覧</a>
+<button id="maskBtn" aria-label="公民の勉強ページへ" title="公民の勉強ページへ" style="position:fixed;right:10px;bottom:10px;z-index:9999;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;opacity:.35;-webkit-tap-highlight-color:transparent;">🎭</button>
+<div id="civicsPage" hidden style="position:fixed;inset:0;z-index:9998;overflow:auto;background:#f7f7f2;color:#222;font-family:system-ui,-apple-system,'Hiragino Kaku Gothic ProN',sans-serif;padding:20px 18px 90px;line-height:1.85;">
+  <div style="max-width:720px;margin:0 auto;">
+    <p style="margin:0;color:#777;font-weight:700;">勉強ページ</p>
+    <div style="display:flex;gap:8px;margin-top:12px;position:sticky;top:0;background:#f7f7f2;padding:8px 0;z-index:2;"><button class="study-tab" data-tab="0" style="flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#222;color:#fff;cursor:pointer;">公民</button><button class="study-tab" data-tab="1" style="flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;">地理</button><button class="study-tab" data-tab="2" style="flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;">歴史</button><button class="study-tab" data-tab="3" style="flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;">技術</button><button class="study-tab" data-tab="4" style="flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;">家庭</button></div>
+    
+<div id="studyTools" style="margin-top:12px;background:#fff;border:1px solid #e3e3d8;border-radius:16px;padding:12px;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <input id="studySearch" type="search" placeholder="用語を検索（例：惜敗率）" style="flex:1;min-width:160px;padding:11px 12px;border:1px solid #ddd;border-radius:12px;font-size:16px;">
+    <button id="redSheetBtn" type="button" style="padding:11px 14px;border:0;border-radius:12px;background:#d33;color:#fff;font-weight:800;cursor:pointer;">赤シート OFF</button>
+    <button id="quizBtn" type="button" style="padding:11px 14px;border:0;border-radius:12px;background:#222;color:#fff;font-weight:800;cursor:pointer;">小テスト</button>
+  </div>
+  <div style="margin-top:10px;font-size:13px;color:#666;font-weight:700;"><span id="studyProgressText"></span></div>
+  <div style="height:8px;background:#eee;border-radius:999px;overflow:hidden;margin-top:4px;"><div id="studyProgressBar" style="height:100%;width:0;background:#f2b705;transition:width .3s;"></div></div>
+  <div id="quizBox" hidden style="margin-top:14px;border-top:1px solid #eee;padding-top:12px;"></div>
+</div>
+<style>
+  #civicsPage.red-sheet .study-panel b{background:#d33;color:#d33;border-radius:4px;padding:0 2px;cursor:pointer;}
+  #civicsPage.red-sheet .study-panel b.revealed{background:#ffe3e3;color:#222;}
+  .read-check{color:#222;margin-left:10px;font-size:13px;font-weight:800;border:1px solid #ddd;background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer;vertical-align:middle;}
+  .read-check.done{background:#222;color:#fff;border-color:#222;}
+  .quiz-choice{color:#222;display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border:1px solid #ddd;border-radius:12px;background:#fff;font-size:16px;cursor:pointer;}
+</style>
+<section class="study-panel" data-panel="0" ><h1 style="font-size:30px;margin:18px 0 4px;">公民</h1><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">日本国憲法</h2><p style="margin:0;">日本国憲法は国の最高法規であり、<b>国民主権</b>・<b>基本的人権の尊重</b>・<b>平和主義</b>を三大原則とする。天皇は日本国と日本国民統合の<b>象徴</b>であり、国事行為には内閣の助言と承認が必要である。第9条では戦争を放棄し、戦力を保持せず、交戦権を認めないと定めている。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">三権分立</h2><p style="margin:0;">国の権力を<b>立法</b>（国会）・<b>行政</b>（内閣）・<b>司法</b>（裁判所）に分けるしくみを<b>三権分立</b>という。権力の集中を防ぎ、互いに抑制し合うことで国民の権利を守る。国会は衆議院（任期4年・解散あり）と参議院（任期6年・解散なし、3年ごとに半数改選）の二院からなる。内閣総理大臣は国会が指名し、内閣は国会に対して連帯して責任を負う<b>議院内閣制</b>が採用されている。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">選挙と地方自治</h2><p style="margin:0;">選挙は<b>普通選挙</b>・<b>平等選挙</b>・<b>直接選挙</b>・<b>秘密選挙</b>の四原則に基づく。満18歳以上の国民に選挙権がある。地方自治は住民が地域の政治に参加するしくみで、「<b>民主主義の学校</b>」と呼ばれる。首長と地方議会は住民の選挙で選ばれ、条例の制定や予算の決定を行う。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">小選挙区比例代表並立制</h2><p style="margin:0;">衆議院議員選挙の制度で、定数<b>465人</b>のうち小選挙区<b>289人</b>、比例代表<b>176人</b>を選ぶ。小選挙区制は各選挙区で最多得票の1人だけが当選し、政権が安定しやすい反面<b>死票</b>が多くなる。比例代表制は全国11ブロックで政党の得票に応じて議席を配分し、死票は少ないが小党が乱立しやすい。有権者は候補者名と政党名の<b>2票</b>を投じる。候補者は両方に立候補できる<b>重複立候補</b>が認められ、小選挙区で落選しても比例で当選する<b>復活当選</b>がある。同順位の当選順は<b>惜敗率</b>（落選者の得票÷当選者の得票）の高い順に決まる。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">参議院の選挙制度</h2><p style="margin:0;">定数<b>248人</b>で、選挙区<b>148人</b>・比例代表<b>100人</b>。選挙区は原則都道府県単位で、鳥取・島根、徳島・高知は合区。比例代表は全国一区で、政党名でも候補者名でも書ける<b>非拘束名簿式</b>。政党が優先当選を指定できる<b>特定枠</b>もある。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">経済</h2><p style="margin:0;">市場経済では価格は<b>需要</b>と<b>供給</b>の関係で決まる（<b>市場価格</b>）。需要が供給を上回れば価格は上がり、逆では下がる。日本銀行は<b>発券銀行</b>・<b>政府の銀行</b>・<b>銀行の銀行</b>の三つの役割をもち、金融政策で物価の安定を図る。</p></section><section class="study-panel" data-panel="1" hidden><h1 style="font-size:30px;margin:18px 0 4px;">地理</h1><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">世界の姿</h2><p style="margin:0;">地球は赤道を境に北半球と南半球に分かれ、<b>緯度</b>と<b>経度</b>で位置を表す。経度0度の<b>本初子午線</b>はイギリスのロンドンを通る。経度15度で1時間の時差が生じ、日付変更線を西から東へ越えると日付を1日戻す。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">世界の気候</h2><p style="margin:0;">赤道付近は一年中高温多雨の<b>熱帯</b>、回帰線付近は乾燥した<b>乾燥帯</b>、中緯度は四季のある<b>温帯</b>、高緯度は<b>冷帯（亜寒帯）</b>、極付近は<b>寒帯</b>に分かれる。雨温図では気温と降水量の変化から気候を読み取る。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">日本の自然</h2><p style="margin:0;">日本は環太平洋造山帯に位置し、地震や火山が多い。山地が国土の約4分の3を占め、平野は河川の下流に広がる。季節風（モンスーン）の影響で、夏は太平洋側、冬は日本海側で降水が多い。梅雨や台風も日本の気候の特徴である。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">日本の産業</h2><p style="margin:0;">工業は太平洋ベルトに集中してきたが、近年は内陸や地方にも広がっている。農業では米作が中心で、近郊農業や促成・抑制栽培が行われる。エネルギー資源の多くを輸入に頼るため、再生可能エネルギーの拡大が課題である。</p></section><section class="study-panel" data-panel="2" hidden><h1 style="font-size:30px;margin:18px 0 4px;">歴史</h1><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">古代</h2><p style="margin:0;">縄文時代は狩猟・採集と土器、弥生時代は稲作と金属器が広がった。古墳時代には前方後円墳が造られ、飛鳥時代には聖徳太子が十七条の憲法や冠位十二階を定めた。701年の大宝律令で律令国家のしくみが整った。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">中世</h2><p style="margin:0;">鎌倉幕府は源頼朝が開き、御恩と奉公による封建制度が成立した。室町幕府の時代には農業や商業が発達し、応仁の乱をきっかけに戦国時代へ移った。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">近世</h2><p style="margin:0;">江戸幕府は徳川家康が開き、参勤交代や身分制度で全国を統治した。鎖国下でも長崎などで貿易が続いた。農業生産の向上と貨幣経済の発達により、町人文化が栄えた。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">近代・現代</h2><p style="margin:0;">明治維新で近代国家への改革が進み、日清・日露戦争を経て国際的地位が高まった。第二次世界大戦後、日本は平和憲法のもとで民主化と高度経済成長を遂げた。</p></section><section class="study-panel" data-panel="3" hidden><h1 style="font-size:30px;margin:18px 0 4px;">技術</h1><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">材料と加工</h2><p style="margin:0;">木材・金属・プラスチックにはそれぞれ性質があり、用途に応じて使い分ける。木材は軽く加工しやすいが水分で変形し、金属は強く熱を伝えやすい。設計図（等角図・第三角法）をもとに、けがき・切断・加工・仕上げの順に製作する。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">エネルギー変換</h2><p style="margin:0;">電気エネルギーを運動・光・熱に変えるしくみを学ぶ。モーターは電気を回転運動に、発電機は運動を電気に変える。てこ・滑車・歯車などの機構で力の大きさや方向を変えられる。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">情報の技術</h2><p style="margin:0;">コンピュータは入力・処理・出力・記憶の働きをもつ。プログラムは順次・分岐・反復の三つの構造で表せる。ネットワークではIPアドレスで機器を識別し、情報セキュリティとしてパスワード管理や暗号化が重要である。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">生物育成</h2><p style="margin:0;">植物の栽培では光・水・温度・肥料の管理が生育を左右する。栽培計画を立て、記録を取りながら改善することで収穫量や品質を高められる。</p></section><section class="study-panel" data-panel="4" hidden><h1 style="font-size:30px;margin:18px 0 4px;">家庭</h1><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">食生活</h2><p style="margin:0;">五大栄養素は炭水化物・脂質・たんぱく質・ビタミン・無機質（ミネラル）。炭水化物と脂質はエネルギー源、たんぱく質は体をつくる材料になる。食品群や食事バランスガイドを参考に、主食・主菜・副菜をそろえることが大切である。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">調理の基礎</h2><p style="margin:0;">加熱調理には焼く・煮る・蒸す・揚げるなどがあり、食材の性質に合わせて選ぶ。計量は正確に、包丁は猫の手で食材を押さえて安全に使う。食品の保存では冷蔵・冷凍と消費期限・賞味期限の区別が重要である。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">衣生活</h2><p style="margin:0;">繊維には天然繊維（綿・毛・絹）と化学繊維（ポリエステル・ナイロンなど）がある。綿は吸湿性が高く、毛は保温性に優れる。洗濯表示を見て、水温や干し方を守ることで衣類を長持ちさせられる。</p><h2 style="font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;">住生活と消費</h2><p style="margin:0;">住まいでは換気・採光・防災が重要で、家具の固定や避難経路の確保が命を守る。消費生活では契約のしくみを理解し、クーリング・オフなどの消費者保護制度を知っておくことが大切である。</p></section>
+    <p style="margin-top:36px;"><a href="https://school-plus.org/library/chu-social/" target="_blank" rel="noopener">社会の一問一答をもっと解く</a></p>
+  </div>
+  <button id="maskBackBtn" aria-label="コインゲームへ戻る" title="コインゲームへ戻る" style="position:fixed;right:10px;bottom:10px;z-index:9999;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;background:rgba(0,0,0,.06);border:1px solid rgba(0,0,0,.15);border-radius:999px;opacity:.35;-webkit-tap-highlight-color:transparent;">🎭</button>
+</div>
+<script>
+  document.querySelectorAll('.study-tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      document.querySelectorAll('.study-tab').forEach(function(t){t.style.background='#e8e8e0';t.style.color='#333';});
+      tab.style.background='#222';tab.style.color='#fff';
+      document.querySelectorAll('.study-panel').forEach(function(p){p.hidden=p.dataset.panel!==tab.dataset.tab;});
+      document.getElementById('civicsPage').scrollTop=0;
+    });
+  });
+</script>
+<script>
+  const civicsPage=document.getElementById('civicsPage');
+  const maskBtn=document.getElementById('maskBtn');maskBtn.addEventListener('click',()=>{civicsPage.hidden=false;maskBtn.style.display='none';});
+  document.getElementById('maskBackBtn').addEventListener('click',()=>{civicsPage.hidden=true;maskBtn.style.display='flex';});
+</script>
+
+
+<script>
+(function(){
+  var page=document.getElementById('civicsPage');
+  // 読了チェック + 進捗（localStorageに保存）
+  var heads=[].slice.call(page.querySelectorAll('.study-panel h2'));
+  var saved={}; try{saved=JSON.parse(localStorage.getItem('studyRead')||'{}');}catch(e){}
+  function progress(){
+    var done=heads.filter(function(h){return saved[h.dataset.key];}).length;
+    document.getElementById('studyProgressText').textContent='読了 '+done+' / '+heads.length+' 章';
+    document.getElementById('studyProgressBar').style.width=(heads.length?done/heads.length*100:0)+'%';
+  }
+  heads.forEach(function(h,i){
+    var panel=h.closest('.study-panel').dataset.panel;
+    h.dataset.key=panel+':'+h.textContent.trim();
+    var btn=document.createElement('button');btn.type='button';btn.className='read-check';
+    function render(){btn.textContent=saved[h.dataset.key]?'✓ 読んだ':'読んだら押す';btn.classList.toggle('done',!!saved[h.dataset.key]);}
+    btn.addEventListener('click',function(){saved[h.dataset.key]=!saved[h.dataset.key];try{localStorage.setItem('studyRead',JSON.stringify(saved));}catch(e){}render();progress();});
+    h.appendChild(btn);render();
+  });progress();
+  // 赤シート
+  var redBtn=document.getElementById('redSheetBtn');
+  redBtn.addEventListener('click',function(){
+    var on=page.classList.toggle('red-sheet');
+    redBtn.textContent='赤シート '+(on?'ON（太字をタップで表示）':'OFF');
+    if(!on)page.querySelectorAll('b.revealed').forEach(function(b){b.classList.remove('revealed');});
+  });
+  page.querySelectorAll('.study-panel b').forEach(function(b){b.addEventListener('click',function(){if(page.classList.contains('red-sheet'))b.classList.toggle('revealed');});});
+  // 用語検索：全教科から見出し＋本文が合う章だけ表示
+  var search=document.getElementById('studySearch');
+  search.addEventListener('input',function(){
+    var q=search.value.trim();
+    page.querySelectorAll('.study-panel').forEach(function(panel){
+      var any=false;
+      panel.querySelectorAll('h2').forEach(function(h){
+        var p=h.nextElementSibling;
+        var hit=!q||(h.textContent+(p?p.textContent:'')).indexOf(q)>=0;
+        h.style.display=hit?'':'none'; if(p)p.style.display=hit?'':'none'; if(hit)any=true;
+      });
+      if(q){panel.hidden=!any;} 
+    });
+    if(!q){var active=document.querySelector('.study-tab');document.querySelectorAll('.study-panel').forEach(function(p,i){p.hidden=i!==0;});}
+  });
+  // 小テスト（全教科20問・解説付き）
+  var QUIZ=[
+    ['衆議院の定数は？',['465人','248人','289人','176人'],0,'小選挙区289＋比例176＝465人。'],
+    ['小選挙区で落選しても比例で当選することを何という？',['復活当選','惜敗率','重複立候補','特定枠'],0,'重複立候補している場合に起こる。'],
+    ['同順位の比例当選順を決めるのは？',['惜敗率','得票率','年齢','くじ引き'],0,'惜敗率＝落選者の得票÷当選者の得票。'],
+    ['参議院の定数は？',['248人','465人','242人','200人'],0,'選挙区148＋比例100＝248人。'],
+    ['日本国憲法の三大原則に含まれないのは？',['天皇主権','国民主権','基本的人権の尊重','平和主義'],0,'天皇は象徴で、主権は国民にある。'],
+    ['内閣が国会に対して連帯して責任を負う制度は？',['議院内閣制','大統領制','三権分立','地方自治'],0,'内閣総理大臣は国会が指名する。'],
+    ['地方自治が「民主主義の学校」と呼ばれる理由は？',['住民が身近な政治に参加できるから','学校が多いから','選挙がないから','国が決めるから'],0,'首長と議会を住民が直接選ぶ。'],
+    ['経度15度で生じる時差は？',['1時間','15分','2時間','30分'],0,'地球は24時間で360度回る。'],
+    ['本初子午線が通る都市は？',['ロンドン','パリ','ニューヨーク','東京'],0,'経度0度の基準。'],
+    ['冬に日本海側で雪が多い主な理由は？',['季節風が日本海で水蒸気を含むから','台風が多いから','標高が低いから','海流が冷たいから'],0,'北西の季節風の影響。'],
+    ['大宝律令が定められた年は？',['701年','645年','794年','1185年'],0,'律令国家のしくみが整った。'],
+    ['鎌倉幕府を開いたのは？',['源頼朝','徳川家康','足利尊氏','織田信長'],0,'御恩と奉公の封建制度。'],
+    ['江戸幕府が大名を統制するために行ったのは？',['参勤交代','冠位十二階','十七条の憲法','地租改正'],0,'大名が江戸と領地を行き来した。'],
+    ['設計図で正面・平面・側面から描く方法は？',['第三角法','等角図','透視図','展開図'],0,'技術の製図の基本。'],
+    ['プログラムの三つの基本構造は？',['順次・分岐・反復','入力・処理・出力','記憶・演算・制御','設計・製作・評価'],0,'順次・分岐（条件）・反復（繰り返し）。'],
+    ['モーターの働きは？',['電気を回転運動に変える','運動を電気に変える','熱を光に変える','音を電気に変える'],0,'逆が発電機。'],
+    ['体をつくる材料になる栄養素は？',['たんぱく質','炭水化物','脂質','ビタミン'],0,'肉・魚・卵・大豆などに多い。'],
+    ['包丁を使うとき食材を押さえる手の形は？',['猫の手','グー','パー','指を伸ばす'],0,'指先を丸めて安全に。'],
+    ['吸湿性が高い天然繊維は？',['綿','ポリエステル','ナイロン','アクリル'],0,'毛は保温性に優れる。'],
+    ['契約を一定期間内に無条件で解約できる制度は？',['クーリング・オフ','リコール','保証期間','返品保証'],0,'訪問販売などが対象。']
+  ];
+  var quizBox=document.getElementById('quizBox'),qi=0,score=0,order=[];
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function showQ(){
+    if(qi>=order.length){quizBox.innerHTML='<p style="font-weight:800;font-size:18px;">結果：'+score+' / '+order.length+' 問正解</p><button class="quiz-choice" id="quizRetry">もう一度</button><button class="quiz-choice" id="quizClose">閉じる</button>';
+      document.getElementById('quizRetry').onclick=startQuiz;
+      document.getElementById('quizClose').onclick=function(){quizBox.hidden=true;};return;}
+    var item=order[qi],choices=shuffle(item[1].map(function(c,i){return{text:c,ok:i===item[2]};}));
+    quizBox.innerHTML='<p style="color:#888;font-weight:700;margin:0;">小テスト '+(qi+1)+' / '+order.length+'</p><p style="font-weight:800;font-size:17px;">'+item[0]+'</p><div id="quizChoices"></div><p id="quizExplain" style="font-weight:700;"></p>';
+    var box=document.getElementById('quizChoices');
+    choices.forEach(function(c){var b=document.createElement('button');b.type='button';b.className='quiz-choice';b.textContent=c.text;
+      b.onclick=function(){box.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+        b.style.background=c.ok?'#e6f7e6':'#fde8e8'; if(c.ok)score++;
+        document.getElementById('quizExplain').textContent=(c.ok?'正解！':'不正解。正解は「'+item[1][item[2]]+'」。')+' '+item[3];
+        var next=document.createElement('button');next.type='button';next.className='quiz-choice';next.textContent=qi+1>=order.length?'結果を見る':'次の問題へ';
+        next.onclick=function(){qi++;showQ();};quizBox.appendChild(next);};
+      box.appendChild(b);});
+  }
+  function startQuiz(){order=shuffle(QUIZ.slice());qi=0;score=0;quizBox.hidden=false;showQ();}
+  document.getElementById('quizBtn').addEventListener('click',startQuiz);
+})();
+</script>
 </body>
 </html>
