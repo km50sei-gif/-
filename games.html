@@ -1396,8 +1396,8 @@ h1{font-size:36px;margin:0}p{color:#aab}
 &lt;/script&gt;
 &lt;script&gt;
   const civicsPage=document.getElementById(&#x27;civicsPage&#x27;);
-  const maskBtn=document.getElementById(&#x27;maskBtn&#x27;);maskBtn.addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=false;maskBtn.style.display=&#x27;none&#x27;;});
-  document.getElementById(&#x27;maskBackBtn&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=true;maskBtn.style.display=&#x27;flex&#x27;;});
+  const maskBtn=document.getElementById(&#x27;maskBtn&#x27;);maskBtn.addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=false;maskBtn.style.display=&#x27;none&#x27;;try{parent.postMessage(&#x27;study-open&#x27;,&#x27;*&#x27;)}catch(e){}});
+  document.getElementById(&#x27;maskBackBtn&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=true;maskBtn.style.display=&#x27;flex&#x27;;try{parent.postMessage(&#x27;study-close&#x27;,&#x27;*&#x27;)}catch(e){}});
 &lt;/script&gt;
 
 
@@ -2569,8 +2569,8 @@ requestAnimationFrame(loop);
 &lt;/script&gt;
 &lt;script&gt;
   const civicsPage=document.getElementById(&#x27;civicsPage&#x27;);
-  const maskBtn=document.getElementById(&#x27;maskBtn&#x27;);maskBtn.addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=false;maskBtn.style.display=&#x27;none&#x27;;});
-  document.getElementById(&#x27;maskBackBtn&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=true;maskBtn.style.display=&#x27;flex&#x27;;});
+  const maskBtn=document.getElementById(&#x27;maskBtn&#x27;);maskBtn.addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=false;maskBtn.style.display=&#x27;none&#x27;;try{parent.postMessage(&#x27;study-open&#x27;,&#x27;*&#x27;)}catch(e){}});
+  document.getElementById(&#x27;maskBackBtn&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{civicsPage.hidden=true;maskBtn.style.display=&#x27;flex&#x27;;try{parent.postMessage(&#x27;study-close&#x27;,&#x27;*&#x27;)}catch(e){}});
 &lt;/script&gt;
 
 
@@ -2699,4 +2699,5 @@ function closeGame(){
 document.getElementById('coinCard').onclick=()=>openGame('coinTpl');
 document.getElementById('dopaCard').onclick=()=>openGame('dopaTpl');
 menuBtn.onclick=closeGame;
+window.addEventListener('message',e=>{if(e.data==='study-open')menuBtn.style.display='none';else if(e.data==='study-close'&&player.style.display==='block')menuBtn.style.display='flex';});
 </script></body></html>
