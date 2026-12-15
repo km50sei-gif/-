@@ -13,6 +13,7 @@ h1{font-size:36px;margin:0}p{color:#aab}
 .card .emoji{font-size:64px;margin-bottom:auto}
 .card b{font-size:28px}.card span{opacity:.9;font-weight:700}
 #dopaCard{background:linear-gradient(145deg,#7c1d9e,#ff2e88 60%,#ff9500)}
+#shogiCard{background:linear-gradient(145deg,#8a5a12,#d99a2b 60%,#f2c94c)}
 #coinCard{background:linear-gradient(145deg,#0b5fa5,#00b8d9 60%,#3ddc84)}
 #player{position:fixed;inset:0;background:#000;display:none;z-index:50}
 #player iframe{width:100%;height:100%;border:0;display:block}
@@ -23,7 +24,691 @@ h1{font-size:36px;margin:0}p{color:#aab}
 <main class="grid">
 <button class="card lockedCard" id="dopaCard" disabled aria-disabled="true"><div class="emoji">🔒</div><b>戦う</b><span>ロック中</span></button>
 <button class="card" id="coinCard"><div class="emoji">🪙</div><b>コイントス</b><span>表か裏か、連勝ボーナス</span></button>
+<button class="card" id="shogiCard"><div class="emoji">☖</div><b>将棋対戦</b><span>部屋コードで通信対戦</span></button>
 </main>
+<template id="shogiTpl">&lt;!doctype html&gt;
+&lt;html lang=&quot;ja&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;link rel=&quot;icon&quot; href=&quot;data:,&quot;&gt;
+&lt;title&gt;将棋対戦&lt;/title&gt;
+&lt;script src=&quot;https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js&quot;&gt;&lt;/script&gt;
+&lt;style&gt;
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,&#x27;Hiragino Kaku Gothic ProN&#x27;,&#x27;Yu Gothic&#x27;,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#2e5d4b 0%,#1d4033 55%,#16302a 100%);color:#f5efe2;min-height:100dvh;padding:58px 10px calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:26px;margin:2px 0 2px;letter-spacing:.14em;text-align:center}
+.sub{text-align:center;color:#cfe0d4;font-size:13px;margin:0 0 14px}
+#menuLink{position:fixed;left:10px;top:10px;z-index:9997;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.94);color:#222;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.card{background:rgba(255,255,255,.96);color:#26302a;border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.bigbtn{display:block;width:100%;padding:15px;border:0;border-radius:14px;font-size:17px;font-weight:800;margin:8px 0}
+.primary{background:#b5442c;color:#fff}
+.secondary{background:#2e5d4b;color:#fff}
+.ghost{background:#e9e4d6;color:#333}
+.joinrow{display:flex;gap:8px;margin:8px 0}
+#codeInput{flex:1;min-width:0;padding:13px;border:2px solid #cfc8b4;border-radius:14px;font-size:20px;font-weight:800;letter-spacing:.25em;text-transform:uppercase;text-align:center}
+.joinrow button{flex:0 0 42%;padding:13px;border:0;border-radius:14px;background:#2e5d4b;color:#fff;font-size:16px;font-weight:800}
+#roomBox{display:none;background:#fdf6e0;border:2px dashed #c9a44a;border-radius:14px;padding:12px;text-align:center;margin:10px 0}
+#roomCode{font-size:38px;font-weight:900;letter-spacing:.3em;margin:2px 0 8px;color:#7a4d12}
+#copyBtn{padding:11px 22px;border:0;border-radius:999px;background:#b5442c;color:#fff;font-weight:800;font-size:15px}
+#status{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px;font-weight:800;font-size:16px;text-align:center;margin-bottom:10px;line-height:1.5}
+#status .small{display:block;font-size:13px;font-weight:600;color:#cfe0d4}
+#banner{display:none;background:#fdf6e0;color:#5b4210;border-radius:14px;padding:12px 14px;font-weight:800;text-align:center;margin-bottom:10px}
+#banner button{margin:8px 4px 0;padding:11px 20px;border:0;border-radius:999px;background:#b5442c;color:#fff;font-weight:800}
+.hand{min-height:52px;display:flex;align-items:center;gap:6px;padding:6px 10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.18);border-radius:12px;margin:8px 0;flex-wrap:wrap}
+.hand .who{font-size:13px;font-weight:800;color:#cfe0d4;margin-right:2px;white-space:nowrap}
+.hand .empty{color:#9db8a8;font-size:13px}
+.handpiece{position:relative;width:42px;height:46px;border:0;background:linear-gradient(#fff8e7,#f0d49c);clip-path:polygon(50% 0,92% 18%,100% 100%,0 100%,8% 18%);font-weight:900;font-size:19px;color:#2b2118;display:flex;align-items:center;justify-content:center;padding-top:8px}
+.handpiece .cnt{position:absolute;right:1px;bottom:1px;background:#b5442c;color:#fff;font-size:11px;font-weight:900;border-radius:999px;min-width:17px;height:17px;line-height:17px;text-align:center}
+.handpiece.sel{filter:brightness(1.12) drop-shadow(0 0 6px #ffd94d)}
+.handpiece:disabled{opacity:.85;cursor:default}
+.boardwrap{container-type:inline-size;background:linear-gradient(#a9743a,#8a5a28);padding:10px 22px 10px 10px;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.4);position:relative}
+.coords{display:grid;grid-template-columns:repeat(9,1fr);text-align:center;font-size:11px;font-weight:800;color:#ffe9bd;padding:0 0 4px}
+#board{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid #6e471c;background:#ecc887;position:relative}
+.dan{position:absolute;right:6px;top:34px;bottom:10px;display:grid;grid-template-rows:repeat(9,1fr);align-items:center;font-size:11px;font-weight:800;color:#ffe9bd}
+.cell{aspect-ratio:1;border:.5px solid #96703a;position:relative;display:flex;align-items:center;justify-content:center;padding:0;background:transparent}
+.cell.last{background:#f6cf6b}
+.cell.sel{background:#ffe58a}
+.cell.check{background:#f0a196}
+.cell.dest::after{content:&quot;&quot;;position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(46,93,75,.55);z-index:3;pointer-events:none}
+.cell.dest.capture::after{width:88%;height:88%;background:transparent;border:4px solid rgba(181,68,44,.75)}
+.piece{width:88%;height:94%;background:linear-gradient(#fff8e7,#f0d49c);clip-path:polygon(50% 0,92% 18%,100% 100%,0 100%,8% 18%);display:flex;align-items:center;justify-content:center;padding-top:14%;font-weight:900;font-size:5.4cqw;color:#2b2118;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.piece.two{font-size:3.9cqw}
+.piece.promoted{color:#b52a1c}
+.piece.flip{transform:rotate(180deg)}
+.controls{display:flex;gap:8px;margin-top:12px}
+.controls button{flex:1;padding:13px 4px;border:0;border-radius:12px;font-weight:800;font-size:15px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.controls button.danger{background:#b5442c;border-color:#b5442c}
+.controls button:disabled{opacity:.4}
+#log{margin-top:12px;background:rgba(0,0,0,.25);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.9;max-height:150px;overflow:auto}
+#log:empty{display:none}
+.note{font-size:12.5px;color:#b9cec0;text-align:center;line-height:1.7;margin-top:12px}
+#promo{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px}
+#promo .box{background:#fff;color:#26302a;border-radius:18px;padding:22px;text-align:center;width:min(340px,100%)}
+#promo button{width:100%;padding:15px;border:0;border-radius:14px;font-size:18px;font-weight:900;margin:6px 0}
+#maskBtn{position:fixed;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:9999;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;opacity:.12}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div class=&quot;wrap&quot;&gt;
+  &lt;h1&gt;将棋対戦&lt;/h1&gt;
+  &lt;p class=&quot;sub&quot;&gt;部屋コードを渡して、友だちと対局しよう&lt;/p&gt;
+
+  &lt;section class=&quot;card&quot; id=&quot;menuCard&quot;&gt;
+    &lt;h2&gt;対局のしかた&lt;/h2&gt;
+    &lt;button class=&quot;bigbtn primary&quot; id=&quot;createBtn&quot;&gt;部屋を作る（先手）&lt;/button&gt;
+    &lt;div id=&quot;roomBox&quot;&gt;
+      &lt;div style=&quot;font-weight:800&quot;&gt;部屋コード&lt;/div&gt;
+      &lt;div id=&quot;roomCode&quot;&gt;------&lt;/div&gt;
+      &lt;button id=&quot;copyBtn&quot;&gt;コードをコピー&lt;/button&gt;
+      &lt;div style=&quot;margin-top:8px;font-size:13px&quot;&gt;相手が入るのを待っています…&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;joinrow&quot;&gt;
+      &lt;input id=&quot;codeInput&quot; maxlength=&quot;6&quot; placeholder=&quot;コード&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; aria-label=&quot;部屋コード&quot;&gt;
+      &lt;button id=&quot;joinBtn&quot;&gt;部屋に入る（後手）&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;button class=&quot;bigbtn ghost&quot; id=&quot;soloBtn&quot;&gt;1人で両方指す&lt;/button&gt;
+  &lt;/section&gt;
+
+  &lt;div id=&quot;status&quot;&gt;対局方法を選んでね&lt;/div&gt;
+  &lt;div id=&quot;banner&quot;&gt;&lt;/div&gt;
+
+  &lt;div class=&quot;hand&quot; id=&quot;handTop&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;boardwrap&quot;&gt;
+    &lt;div class=&quot;coords&quot; id=&quot;coords&quot;&gt;&lt;/div&gt;
+    &lt;div id=&quot;board&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;dan&quot; id=&quot;dan&quot;&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;hand&quot; id=&quot;handBottom&quot;&gt;&lt;/div&gt;
+
+  &lt;div class=&quot;controls&quot;&gt;
+    &lt;button id=&quot;resignBtn&quot; class=&quot;danger&quot; disabled&gt;投了&lt;/button&gt;
+    &lt;button id=&quot;rematchBtn&quot; disabled&gt;再対局&lt;/button&gt;
+    &lt;button id=&quot;leaveBtn&quot; disabled&gt;やめる&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div id=&quot;log&quot;&gt;&lt;/div&gt;
+  &lt;p class=&quot;note&quot;&gt;駒をタップ → 行き先をタップ。持ち駒もタップして打てるよ。待ったはなし。&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div id=&quot;promo&quot;&gt;&lt;div class=&quot;box&quot;&gt;
+  &lt;p style=&quot;font-weight:900;font-size:18px;margin:0 0 12px&quot;&gt;成りますか？&lt;/p&gt;
+  &lt;button id=&quot;promoYes&quot; style=&quot;background:#b5442c;color:#fff&quot;&gt;成る&lt;/button&gt;
+  &lt;button id=&quot;promoNo&quot; style=&quot;background:#e9e4d6;color:#333&quot;&gt;成らない&lt;/button&gt;
+&lt;/div&gt;&lt;/div&gt;
+
+&lt;button id=&quot;maskBtn&quot; aria-label=&quot;勉強ページへ&quot; title=&quot;勉強ページへ&quot;&gt;🎭&lt;/button&gt;
+&lt;div id=&quot;civicsPage&quot; hidden style=&quot;position:fixed;inset:0;z-index:9998;overflow:auto;background:#f7f7f2;color:#222;font-family:system-ui,-apple-system,&#x27;Hiragino Kaku Gothic ProN&#x27;,sans-serif;padding:20px 18px 90px;line-height:1.85;&quot;&gt;
+  &lt;div style=&quot;max-width:720px;margin:0 auto;&quot;&gt;
+    &lt;p style=&quot;margin:0;color:#777;font-weight:700;&quot;&gt;勉強ページ&lt;/p&gt;
+    &lt;div style=&quot;display:flex;gap:8px;margin-top:12px;position:sticky;top:0;background:#f7f7f2;padding:8px 0;z-index:2;&quot;&gt;&lt;button class=&quot;study-tab&quot; data-tab=&quot;0&quot; style=&quot;flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#222;color:#fff;cursor:pointer;&quot;&gt;公民&lt;/button&gt;&lt;button class=&quot;study-tab&quot; data-tab=&quot;1&quot; style=&quot;flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;&quot;&gt;地理&lt;/button&gt;&lt;button class=&quot;study-tab&quot; data-tab=&quot;2&quot; style=&quot;flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;&quot;&gt;歴史&lt;/button&gt;&lt;button class=&quot;study-tab&quot; data-tab=&quot;3&quot; style=&quot;flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;&quot;&gt;技術&lt;/button&gt;&lt;button class=&quot;study-tab&quot; data-tab=&quot;4&quot; style=&quot;flex:1;padding:12px 4px;border:0;border-radius:12px;font-weight:800;font-size:16px;background:#e8e8e0;color:#333;cursor:pointer;&quot;&gt;家庭&lt;/button&gt;&lt;/div&gt;
+    
+&lt;div id=&quot;studyTools&quot; style=&quot;margin-top:12px;background:#fff;border:1px solid #e3e3d8;border-radius:16px;padding:12px;&quot;&gt;
+  &lt;div style=&quot;display:flex;gap:8px;flex-wrap:wrap;&quot;&gt;
+    &lt;input id=&quot;studySearch&quot; type=&quot;search&quot; placeholder=&quot;用語を検索（例：惜敗率）&quot; style=&quot;flex:1;min-width:160px;padding:11px 12px;border:1px solid #ddd;border-radius:12px;font-size:16px;&quot;&gt;
+    &lt;button id=&quot;redSheetBtn&quot; type=&quot;button&quot; style=&quot;padding:11px 14px;border:0;border-radius:12px;background:#d33;color:#fff;font-weight:800;cursor:pointer;&quot;&gt;赤シート OFF&lt;/button&gt;
+    &lt;button id=&quot;quizBtn&quot; type=&quot;button&quot; style=&quot;padding:11px 14px;border:0;border-radius:12px;background:#222;color:#fff;font-weight:800;cursor:pointer;&quot;&gt;小テスト&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div style=&quot;margin-top:10px;font-size:13px;color:#666;font-weight:700;&quot;&gt;&lt;span id=&quot;studyProgressText&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;div style=&quot;height:8px;background:#eee;border-radius:999px;overflow:hidden;margin-top:4px;&quot;&gt;&lt;div id=&quot;studyProgressBar&quot; style=&quot;height:100%;width:0;background:#f2b705;transition:width .3s;&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div id=&quot;quizBox&quot; hidden style=&quot;margin-top:14px;border-top:1px solid #eee;padding-top:12px;&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;style&gt;
+  #civicsPage.red-sheet .study-panel b{background:#d33;color:#d33;border-radius:4px;padding:0 2px;cursor:pointer;}
+  #civicsPage.red-sheet .study-panel b.revealed{background:#ffe3e3;color:#222;}
+  .read-check{color:#222;margin-left:10px;font-size:13px;font-weight:800;border:1px solid #ddd;background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer;vertical-align:middle;}
+  .read-check.done{background:#222;color:#fff;border-color:#222;}
+  .quiz-choice{color:#222;display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border:1px solid #ddd;border-radius:12px;background:#fff;font-size:16px;cursor:pointer;}
+&lt;/style&gt;
+&lt;section class=&quot;study-panel&quot; data-panel=&quot;0&quot; &gt;&lt;h1 style=&quot;font-size:30px;margin:18px 0 4px;&quot;&gt;公民&lt;/h1&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;日本国憲法&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;日本国憲法は国の最高法規であり、&lt;b&gt;国民主権&lt;/b&gt;・&lt;b&gt;基本的人権の尊重&lt;/b&gt;・&lt;b&gt;平和主義&lt;/b&gt;を三大原則とする。天皇は日本国と日本国民統合の&lt;b&gt;象徴&lt;/b&gt;であり、国事行為には内閣の助言と承認が必要である。第9条では戦争を放棄し、戦力を保持せず、交戦権を認めないと定めている。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;三権分立&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;国の権力を&lt;b&gt;立法&lt;/b&gt;（国会）・&lt;b&gt;行政&lt;/b&gt;（内閣）・&lt;b&gt;司法&lt;/b&gt;（裁判所）に分けるしくみを&lt;b&gt;三権分立&lt;/b&gt;という。権力の集中を防ぎ、互いに抑制し合うことで国民の権利を守る。国会は衆議院（任期4年・解散あり）と参議院（任期6年・解散なし、3年ごとに半数改選）の二院からなる。内閣総理大臣は国会が指名し、内閣は国会に対して連帯して責任を負う&lt;b&gt;議院内閣制&lt;/b&gt;が採用されている。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;選挙と地方自治&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;選挙は&lt;b&gt;普通選挙&lt;/b&gt;・&lt;b&gt;平等選挙&lt;/b&gt;・&lt;b&gt;直接選挙&lt;/b&gt;・&lt;b&gt;秘密選挙&lt;/b&gt;の四原則に基づく。満18歳以上の国民に選挙権がある。地方自治は住民が地域の政治に参加するしくみで、「&lt;b&gt;民主主義の学校&lt;/b&gt;」と呼ばれる。首長と地方議会は住民の選挙で選ばれ、条例の制定や予算の決定を行う。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;小選挙区比例代表並立制&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;衆議院議員選挙の制度で、定数&lt;b&gt;465人&lt;/b&gt;のうち小選挙区&lt;b&gt;289人&lt;/b&gt;、比例代表&lt;b&gt;176人&lt;/b&gt;を選ぶ。小選挙区制は各選挙区で最多得票の1人だけが当選し、政権が安定しやすい反面&lt;b&gt;死票&lt;/b&gt;が多くなる。比例代表制は全国11ブロックで政党の得票に応じて議席を配分し、死票は少ないが小党が乱立しやすい。有権者は候補者名と政党名の&lt;b&gt;2票&lt;/b&gt;を投じる。候補者は両方に立候補できる&lt;b&gt;重複立候補&lt;/b&gt;が認められ、小選挙区で落選しても比例で当選する&lt;b&gt;復活当選&lt;/b&gt;がある。同順位の当選順は&lt;b&gt;惜敗率&lt;/b&gt;（落選者の得票÷当選者の得票）の高い順に決まる。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;参議院の選挙制度&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;定数&lt;b&gt;248人&lt;/b&gt;で、選挙区&lt;b&gt;148人&lt;/b&gt;・比例代表&lt;b&gt;100人&lt;/b&gt;。選挙区は原則都道府県単位で、鳥取・島根、徳島・高知は合区。比例代表は全国一区で、政党名でも候補者名でも書ける&lt;b&gt;非拘束名簿式&lt;/b&gt;。政党が優先当選を指定できる&lt;b&gt;特定枠&lt;/b&gt;もある。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;経済&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;市場経済では価格は&lt;b&gt;需要&lt;/b&gt;と&lt;b&gt;供給&lt;/b&gt;の関係で決まる（&lt;b&gt;市場価格&lt;/b&gt;）。需要が供給を上回れば価格は上がり、逆では下がる。日本銀行は&lt;b&gt;発券銀行&lt;/b&gt;・&lt;b&gt;政府の銀行&lt;/b&gt;・&lt;b&gt;銀行の銀行&lt;/b&gt;の三つの役割をもち、金融政策で物価の安定を図る。&lt;/p&gt;&lt;/section&gt;&lt;section class=&quot;study-panel&quot; data-panel=&quot;1&quot; hidden&gt;&lt;h1 style=&quot;font-size:30px;margin:18px 0 4px;&quot;&gt;地理&lt;/h1&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;世界の姿&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;地球は赤道を境に北半球と南半球に分かれ、&lt;b&gt;緯度&lt;/b&gt;と&lt;b&gt;経度&lt;/b&gt;で位置を表す。経度0度の&lt;b&gt;本初子午線&lt;/b&gt;はイギリスのロンドンを通る。経度15度で1時間の時差が生じ、日付変更線を西から東へ越えると日付を1日戻す。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;世界の気候&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;赤道付近は一年中高温多雨の&lt;b&gt;熱帯&lt;/b&gt;、回帰線付近は乾燥した&lt;b&gt;乾燥帯&lt;/b&gt;、中緯度は四季のある&lt;b&gt;温帯&lt;/b&gt;、高緯度は&lt;b&gt;冷帯（亜寒帯）&lt;/b&gt;、極付近は&lt;b&gt;寒帯&lt;/b&gt;に分かれる。雨温図では気温と降水量の変化から気候を読み取る。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;日本の自然&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;日本は環太平洋造山帯に位置し、地震や火山が多い。山地が国土の約4分の3を占め、平野は河川の下流に広がる。季節風（モンスーン）の影響で、夏は太平洋側、冬は日本海側で降水が多い。梅雨や台風も日本の気候の特徴である。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;日本の産業&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;工業は太平洋ベルトに集中してきたが、近年は内陸や地方にも広がっている。農業では米作が中心で、近郊農業や促成・抑制栽培が行われる。エネルギー資源の多くを輸入に頼るため、再生可能エネルギーの拡大が課題である。&lt;/p&gt;&lt;/section&gt;&lt;section class=&quot;study-panel&quot; data-panel=&quot;2&quot; hidden&gt;&lt;h1 style=&quot;font-size:30px;margin:18px 0 4px;&quot;&gt;歴史&lt;/h1&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;古代&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;縄文時代は狩猟・採集と土器、弥生時代は稲作と金属器が広がった。古墳時代には前方後円墳が造られ、飛鳥時代には聖徳太子が十七条の憲法や冠位十二階を定めた。701年の大宝律令で律令国家のしくみが整った。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;中世&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;鎌倉幕府は源頼朝が開き、御恩と奉公による封建制度が成立した。室町幕府の時代には農業や商業が発達し、応仁の乱をきっかけに戦国時代へ移った。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;近世&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;江戸幕府は徳川家康が開き、参勤交代や身分制度で全国を統治した。鎖国下でも長崎などで貿易が続いた。農業生産の向上と貨幣経済の発達により、町人文化が栄えた。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;近代・現代&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;明治維新で近代国家への改革が進み、日清・日露戦争を経て国際的地位が高まった。第二次世界大戦後、日本は平和憲法のもとで民主化と高度経済成長を遂げた。&lt;/p&gt;&lt;/section&gt;&lt;section class=&quot;study-panel&quot; data-panel=&quot;3&quot; hidden&gt;&lt;h1 style=&quot;font-size:30px;margin:18px 0 4px;&quot;&gt;技術&lt;/h1&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;材料と加工&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;木材・金属・プラスチックにはそれぞれ性質があり、用途に応じて使い分ける。木材は軽く加工しやすいが水分で変形し、金属は強く熱を伝えやすい。設計図（等角図・第三角法）をもとに、けがき・切断・加工・仕上げの順に製作する。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;エネルギー変換&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;電気エネルギーを運動・光・熱に変えるしくみを学ぶ。モーターは電気を回転運動に、発電機は運動を電気に変える。てこ・滑車・歯車などの機構で力の大きさや方向を変えられる。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;情報の技術&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;コンピュータは入力・処理・出力・記憶の働きをもつ。プログラムは順次・分岐・反復の三つの構造で表せる。ネットワークではIPアドレスで機器を識別し、情報セキュリティとしてパスワード管理や暗号化が重要である。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;生物育成&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;植物の栽培では光・水・温度・肥料の管理が生育を左右する。栽培計画を立て、記録を取りながら改善することで収穫量や品質を高められる。&lt;/p&gt;&lt;/section&gt;&lt;section class=&quot;study-panel&quot; data-panel=&quot;4&quot; hidden&gt;&lt;h1 style=&quot;font-size:30px;margin:18px 0 4px;&quot;&gt;家庭&lt;/h1&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;食生活&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;五大栄養素は炭水化物・脂質・たんぱく質・ビタミン・無機質（ミネラル）。炭水化物と脂質はエネルギー源、たんぱく質は体をつくる材料になる。食品群や食事バランスガイドを参考に、主食・主菜・副菜をそろえることが大切である。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;調理の基礎&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;加熱調理には焼く・煮る・蒸す・揚げるなどがあり、食材の性質に合わせて選ぶ。計量は正確に、包丁は猫の手で食材を押さえて安全に使う。食品の保存では冷蔵・冷凍と消費期限・賞味期限の区別が重要である。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;衣生活&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;繊維には天然繊維（綿・毛・絹）と化学繊維（ポリエステル・ナイロンなど）がある。綿は吸湿性が高く、毛は保温性に優れる。洗濯表示を見て、水温や干し方を守ることで衣類を長持ちさせられる。&lt;/p&gt;&lt;h2 style=&quot;font-size:21px;margin:26px 0 8px;border-left:5px solid #f2b705;padding-left:10px;&quot;&gt;住生活と消費&lt;/h2&gt;&lt;p style=&quot;margin:0;&quot;&gt;住まいでは換気・採光・防災が重要で、家具の固定や避難経路の確保が命を守る。消費生活では契約のしくみを理解し、クーリング・オフなどの消費者保護制度を知っておくことが大切である。&lt;/p&gt;&lt;/section&gt;
+    &lt;p style=&quot;margin-top:36px;&quot;&gt;&lt;a href=&quot;https://school-plus.org/library/chu-social/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;社会の一問一答をもっと解く&lt;/a&gt;&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;button id=&quot;maskBackBtn&quot; aria-label=&quot;将棋へ戻る&quot; title=&quot;将棋へ戻る&quot; style=&quot;position:fixed;right:10px;bottom:10px;z-index:9999;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;background:rgba(0,0,0,.06);border:1px solid rgba(0,0,0,.15);border-radius:999px;opacity:.12;-webkit-tap-highlight-color:transparent;&quot;&gt;🎭&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+(function(){
+&#x27;use strict&#x27;;
+/* ===== 将棋ロジック ===== */
+var NAMES={FU:&#x27;歩&#x27;,KY:&#x27;香&#x27;,KE:&#x27;桂&#x27;,GI:&#x27;銀&#x27;,KI:&#x27;金&#x27;,KA:&#x27;角&#x27;,HI:&#x27;飛&#x27;,OU:&#x27;王&#x27;};
+var PROMOTED={FU:&#x27;と&#x27;,KY:&#x27;成香&#x27;,KE:&#x27;成桂&#x27;,GI:&#x27;成銀&#x27;,KA:&#x27;馬&#x27;,HI:&#x27;龍&#x27;};
+var HAND_ORDER=[&#x27;HI&#x27;,&#x27;KA&#x27;,&#x27;KI&#x27;,&#x27;GI&#x27;,&#x27;KE&#x27;,&#x27;KY&#x27;,&#x27;FU&#x27;];
+function initialState(){
+  var b=[];for(var r=0;r&lt;9;r++){b.push([null,null,null,null,null,null,null,null,null]);}
+  var back=[&#x27;KY&#x27;,&#x27;KE&#x27;,&#x27;GI&#x27;,&#x27;KI&#x27;,&#x27;OU&#x27;,&#x27;KI&#x27;,&#x27;GI&#x27;,&#x27;KE&#x27;,&#x27;KY&#x27;];
+  for(var c=0;c&lt;9;c++){b[0][c]={t:back[c],o:1,p:false};b[8][c]={t:back[c],o:0,p:false};b[2][c]={t:&#x27;FU&#x27;,o:1,p:false};b[6][c]={t:&#x27;FU&#x27;,o:0,p:false};}
+  b[1][1]={t:&#x27;HI&#x27;,o:1,p:false};b[1][7]={t:&#x27;KA&#x27;,o:1,p:false};
+  b[7][1]={t:&#x27;KA&#x27;,o:0,p:false};b[7][7]={t:&#x27;HI&#x27;,o:0,p:false};
+  return {board:b,hands:[{},{}],turn:0,over:false,winner:null,reason:&#x27;&#x27;,last:null,log:[]};
+}
+function clone(st){return JSON.parse(JSON.stringify(st));}
+function inside(r,c){return r&gt;=0&amp;&amp;r&lt;9&amp;&amp;c&gt;=0&amp;&amp;c&lt;9;}
+function dirsFor(piece){
+  var f=piece.o===0?-1:1,t=piece.t;
+  var gold=[[f,0],[f,-1],[f,1],[0,-1],[0,1],[-f,0]];
+  if(piece.p&amp;&amp;(t===&#x27;FU&#x27;||t===&#x27;KY&#x27;||t===&#x27;KE&#x27;||t===&#x27;GI&#x27;))return{steps:gold,slides:[]};
+  switch(t){
+    case &#x27;FU&#x27;:return{steps:[[f,0]],slides:[]};
+    case &#x27;KY&#x27;:return{steps:[],slides:[[f,0]]};
+    case &#x27;KE&#x27;:return{steps:[[2*f,-1],[2*f,1]],slides:[]};
+    case &#x27;GI&#x27;:return{steps:[[f,0],[f,-1],[f,1],[-f,-1],[-f,1]],slides:[]};
+    case &#x27;KI&#x27;:return{steps:gold,slides:[]};
+    case &#x27;OU&#x27;:return{steps:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],slides:[]};
+    case &#x27;KA&#x27;:return{steps:piece.p?[[1,0],[-1,0],[0,1],[0,-1]]:[],slides:[[1,1],[1,-1],[-1,1],[-1,-1]]};
+    case &#x27;HI&#x27;:return{steps:piece.p?[[1,1],[1,-1],[-1,1],[-1,-1]]:[],slides:[[1,0],[-1,0],[0,1],[0,-1]]};
+  }
+  return{steps:[],slides:[]};
+}
+function pseudoDests(st,r,c){
+  var piece=st.board[r][c];if(!piece)return[];
+  var d=dirsFor(piece),out=[],i,dr,dc,nr,nc,q;
+  for(i=0;i&lt;d.steps.length;i++){nr=r+d.steps[i][0];nc=c+d.steps[i][1];
+    if(inside(nr,nc)&amp;&amp;(!st.board[nr][nc]||st.board[nr][nc].o!==piece.o))out.push([nr,nc]);}
+  for(i=0;i&lt;d.slides.length;i++){dr=d.slides[i][0];dc=d.slides[i][1];nr=r+dr;nc=c+dc;
+    while(inside(nr,nc)){q=st.board[nr][nc];
+      if(!q)out.push([nr,nc]);
+      else{if(q.o!==piece.o)out.push([nr,nc]);break;}
+      nr+=dr;nc+=dc;}}
+  return out;
+}
+function kingPos(st,side){for(var r=0;r&lt;9;r++)for(var c=0;c&lt;9;c++){var p=st.board[r][c];if(p&amp;&amp;p.t===&#x27;OU&#x27;&amp;&amp;p.o===side)return[r,c];}return null;}
+function inCheck(st,side){
+  var k=kingPos(st,side);if(!k)return false;
+  for(var r=0;r&lt;9;r++)for(var c=0;c&lt;9;c++){var p=st.board[r][c];
+    if(p&amp;&amp;p.o!==side){var ds=pseudoDests(st,r,c);
+      for(var i=0;i&lt;ds.length;i++)if(ds[i][0]===k[0]&amp;&amp;ds[i][1]===k[1])return true;}}
+  return false;
+}
+function applyTo(st,mv){
+  var side=st.turn;
+  if(mv.drop){st.hands[side][mv.drop]--;if(st.hands[side][mv.drop]&lt;=0)delete st.hands[side][mv.drop];
+    st.board[mv.to[0]][mv.to[1]]={t:mv.drop,o:side,p:false};}
+  else{var piece=st.board[mv.from[0]][mv.from[1]];
+    var cap=st.board[mv.to[0]][mv.to[1]];
+    if(cap)st.hands[side][cap.t]=(st.hands[side][cap.t]||0)+1;
+    st.board[mv.from[0]][mv.from[1]]=null;
+    if(mv.promote)piece.p=true;
+    st.board[mv.to[0]][mv.to[1]]=piece;}
+  st.last={from:mv.from||null,to:mv.to};
+  st.turn=1-side;
+}
+function canPromote(piece,from,to){
+  if(piece.p||piece.t===&#x27;KI&#x27;||piece.t===&#x27;OU&#x27;)return false;
+  var zone=function(r){return piece.o===0?r&lt;=2:r&gt;=6;};
+  return zone(from[0])||zone(to[0]);
+}
+function mustPromote(piece,to){
+  if(piece.p)return false;
+  var last=piece.o===0?0:8,second=piece.o===0?1:7;
+  if((piece.t===&#x27;FU&#x27;||piece.t===&#x27;KY&#x27;)&amp;&amp;to[0]===last)return true;
+  if(piece.t===&#x27;KE&#x27;&amp;&amp;(to[0]===last||to[0]===second))return true;
+  return false;
+}
+function legalMoves(st,side,checkUchifuzume){
+  if(checkUchifuzume===undefined)checkUchifuzume=true;
+  var moves=[],r,c,i;
+  for(r=0;r&lt;9;r++)for(c=0;c&lt;9;c++){var p=st.board[r][c];
+    if(!p||p.o!==side)continue;
+    var ds=pseudoDests(st,r,c);
+    for(i=0;i&lt;ds.length;i++){var to=ds[i];
+      var opts=[false];
+      if(canPromote(p,[r,c],to))opts=mustPromote(p,to)?[true]:[false,true];
+      for(var j=0;j&lt;opts.length;j++){
+        var mv={from:[r,c],to:to,promote:opts[j]};
+        var ns=clone(st);ns.turn=side;applyTo(ns,mv);
+        if(!inCheck(ns,side))moves.push(mv);
+      }}}
+  // 持ち駒を打つ
+  var hand=st.hands[side];
+  HAND_ORDER.forEach(function(t){
+    if(!hand[t])return;
+    for(var r2=0;r2&lt;9;r2++)for(var c2=0;c2&lt;9;c2++){
+      if(st.board[r2][c2])continue;
+      var last=side===0?0:8,second=side===0?1:7;
+      if((t===&#x27;FU&#x27;||t===&#x27;KY&#x27;)&amp;&amp;r2===last)continue;
+      if(t===&#x27;KE&#x27;&amp;&amp;(r2===last||r2===second))continue;
+      if(t===&#x27;FU&#x27;){var nifu=false;
+        for(var rr=0;rr&lt;9;rr++){var q=st.board[rr][c2];if(q&amp;&amp;q.t===&#x27;FU&#x27;&amp;&amp;q.o===side&amp;&amp;!q.p)nifu=true;}
+        if(nifu)continue;}
+      var mv={drop:t,to:[r2,c2],promote:false};
+      var ns=clone(st);ns.turn=side;applyTo(ns,mv);
+      if(inCheck(ns,side))continue;
+      if(t===&#x27;FU&#x27;&amp;&amp;checkUchifuzume&amp;&amp;inCheck(ns,1-side)&amp;&amp;legalMoves(ns,1-side,false).length===0)continue; // 打ち歩詰め禁止
+      moves.push(mv);
+    }
+  });
+  return moves;
+}
+function sameMove(a,b){
+  return (a.drop||null)===(b.drop||null)&amp;&amp;!!a.promote===!!b.promote&amp;&amp;
+    a.to[0]===b.to[0]&amp;&amp;a.to[1]===b.to[1]&amp;&amp;
+    ((a.from&amp;&amp;b.from&amp;&amp;a.from[0]===b.from[0]&amp;&amp;a.from[1]===b.from[1])||(!a.from&amp;&amp;!b.from));
+}
+var DAN=[&#x27;一&#x27;,&#x27;二&#x27;,&#x27;三&#x27;,&#x27;四&#x27;,&#x27;五&#x27;,&#x27;六&#x27;,&#x27;七&#x27;,&#x27;八&#x27;,&#x27;九&#x27;];
+function notation(st,mv){
+  var side=st.turn,mark=side===0?&#x27;▲&#x27;:&#x27;△&#x27;;
+  var name;
+  if(mv.drop)name=NAMES[mv.drop]+&#x27;打&#x27;;
+  else{var p=st.board[mv.from[0]][mv.from[1]];
+    name=(p.p?PROMOTED[p.t]:NAMES[p.t])+(mv.promote?&#x27;成&#x27;:&#x27;&#x27;);}
+  return mark+(9-mv.to[1])+DAN[mv.to[0]]+name;
+}
+
+/* ===== 画面・対局 ===== */
+var $=function(id){return document.getElementById(id);};
+var state=initialState();
+var mode=null;        // &#x27;solo&#x27; | &#x27;host&#x27; | &#x27;guest&#x27;
+var mySide=null;      // 0先手 1後手 null=1人モード
+var started=false, connOpen=false, peer=null, conn=null, roomCode=&#x27;&#x27;, joinTimer=null;
+var sel=null, selDests=[], pendingPromo=null, resignArmed=false, studyOpen=false;
+
+function sideName(s){return s===0?&#x27;先手&#x27;:&#x27;後手&#x27;;}
+function setStatus(main,small){
+  $(&#x27;status&#x27;).innerHTML=&#x27;&#x27;;
+  $(&#x27;status&#x27;).appendChild(document.createTextNode(main));
+  if(small){var sp=document.createElement(&#x27;span&#x27;);sp.className=&#x27;small&#x27;;sp.textContent=small;$(&#x27;status&#x27;).appendChild(sp);}
+}
+function showBanner(html,btnLabel,onClick){
+  var b=$(&#x27;banner&#x27;);b.innerHTML=&#x27;&#x27;;b.style.display=&#x27;block&#x27;;
+  b.appendChild(document.createTextNode(html));
+  if(btnLabel){var btn=document.createElement(&#x27;button&#x27;);btn.textContent=btnLabel;
+    btn.onclick=function(){hideBanner();onClick&amp;&amp;onClick();};b.appendChild(document.createElement(&#x27;br&#x27;));b.appendChild(btn);}
+}
+function hideBanner(){$(&#x27;banner&#x27;).style.display=&#x27;none&#x27;;}
+function flipped(){return mySide===1;}
+function canInteract(){
+  if(window.__studyOpen||!started||state.over)return false;
+  if(mode===&#x27;solo&#x27;)return true;
+  return connOpen&amp;&amp;state.turn===mySide;
+}
+function turnStatus(){
+  if(state.over){
+    var w=state.winner;
+    var you=mode===&#x27;solo&#x27;?&#x27;&#x27;:(w===mySide?&#x27;あなたの勝ち！&#x27;:&#x27;あなたの負け…&#x27;);
+    setStatus(sideName(w)+&#x27;の勝ち（&#x27;+state.reason+&#x27;）&#x27;,you);
+    return;
+  }
+  if(!started)return;
+  var check=inCheck(state,state.turn)?&#x27;　王手！&#x27;:&#x27;&#x27;;
+  if(mode===&#x27;solo&#x27;)setStatus(sideName(state.turn)+&#x27;の番&#x27;+check);
+  else if(state.turn===mySide)setStatus(&#x27;あなたの番（&#x27;+sideName(mySide)+&#x27;）&#x27;+check);
+  else setStatus(&#x27;相手の番を待っています…&#x27;+check,&#x27;あなたは&#x27;+sideName(mySide));
+}
+function render(){
+  var flip=flipped();
+  var rows=flip?[8,7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7,8];
+  var cols=flip?[8,7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7,8];
+  $(&#x27;coords&#x27;).innerHTML=cols.map(function(c){return &#x27;&lt;div&gt;&#x27;+(9-c)+&#x27;&lt;/div&gt;&#x27;;}).join(&#x27;&#x27;);
+  $(&#x27;dan&#x27;).innerHTML=rows.map(function(r){return &#x27;&lt;div&gt;&#x27;+DAN[r]+&#x27;&lt;/div&gt;&#x27;;}).join(&#x27;&#x27;);
+  var board=$(&#x27;board&#x27;);board.innerHTML=&#x27;&#x27;;
+  var checkSide=inCheck(state,state.turn)?state.turn:-1;
+  rows.forEach(function(r){cols.forEach(function(c){
+    var cell=document.createElement(&#x27;button&#x27;);cell.type=&#x27;button&#x27;;cell.className=&#x27;cell&#x27;;
+    cell.setAttribute(&#x27;aria-label&#x27;,(9-c)+DAN[r]);
+    if(state.last&amp;&amp;state.last.to[0]===r&amp;&amp;state.last.to[1]===c)cell.classList.add(&#x27;last&#x27;);
+    if(sel&amp;&amp;sel.kind===&#x27;board&#x27;&amp;&amp;sel.r===r&amp;&amp;sel.c===c)cell.classList.add(&#x27;sel&#x27;);
+    var p=state.board[r][c];
+    if(p&amp;&amp;p.t===&#x27;OU&#x27;&amp;&amp;p.o===checkSide)cell.classList.add(&#x27;check&#x27;);
+    for(var i=0;i&lt;selDests.length;i++)if(selDests[i].to[0]===r&amp;&amp;selDests[i].to[1]===c){
+      cell.classList.add(&#x27;dest&#x27;);if(p)cell.classList.add(&#x27;capture&#x27;);}
+    if(p){var el=document.createElement(&#x27;span&#x27;);el.className=&#x27;piece&#x27;;
+      var label=p.p?PROMOTED[p.t]:NAMES[p.t];
+      if(label.length&gt;1)el.classList.add(&#x27;two&#x27;);
+      if(p.p)el.classList.add(&#x27;promoted&#x27;);
+      var ownerIsBottom=flip?p.o===1:p.o===0;
+      if(!ownerIsBottom)el.classList.add(&#x27;flip&#x27;);
+      el.textContent=label;cell.appendChild(el);}
+    cell.onclick=function(){onCell(r,c);};
+    board.appendChild(cell);
+  });});
+  renderHand($(&#x27;handTop&#x27;),flip?0:1,true);
+  renderHand($(&#x27;handBottom&#x27;),flip?1:0,false);
+  var log=$(&#x27;log&#x27;);
+  log.innerHTML=state.log.map(function(s,i){return (i+1)+&#x27;. &#x27;+s;}).join(&#x27;&lt;br&gt;&#x27;);
+  log.scrollTop=log.scrollHeight;
+  $(&#x27;resignBtn&#x27;).disabled=!started||state.over||(mode!==&#x27;solo&#x27;&amp;&amp;!connOpen);
+  $(&#x27;rematchBtn&#x27;).disabled=!started||(mode!==&#x27;solo&#x27;&amp;&amp;!connOpen);
+  $(&#x27;leaveBtn&#x27;).disabled=!started&amp;&amp;!peer;
+}
+function renderHand(el,side,isTop){
+  el.innerHTML=&#x27;&#x27;;
+  var who=document.createElement(&#x27;span&#x27;);who.className=&#x27;who&#x27;;
+  var label=sideName(side);
+  if(mode!==&#x27;solo&#x27;&amp;&amp;mySide!==null)label+=(side===mySide?&#x27;（あなた）&#x27;:&#x27;（相手）&#x27;);
+  who.textContent=label+&#x27;の持ち駒&#x27;;el.appendChild(who);
+  var any=false;
+  HAND_ORDER.forEach(function(t){
+    var n=state.hands[side][t]||0;if(!n)return;any=true;
+    var b=document.createElement(&#x27;button&#x27;);b.type=&#x27;button&#x27;;b.className=&#x27;handpiece&#x27;;
+    b.textContent=NAMES[t];
+    if(sel&amp;&amp;sel.kind===&#x27;hand&#x27;&amp;&amp;sel.t===t&amp;&amp;side===state.turn)b.classList.add(&#x27;sel&#x27;);
+    if(n&gt;1){var cnt=document.createElement(&#x27;span&#x27;);cnt.className=&#x27;cnt&#x27;;cnt.textContent=n;b.appendChild(cnt);}
+    b.disabled=!(canInteract()&amp;&amp;side===state.turn);
+    b.onclick=function(){onHand(t);};
+    el.appendChild(b);
+  });
+  if(!any){var e=document.createElement(&#x27;span&#x27;);e.className=&#x27;empty&#x27;;e.textContent=&#x27;なし&#x27;;el.appendChild(e);}
+}
+function selectBoard(r,c){
+  sel={kind:&#x27;board&#x27;,r:r,c:c};
+  selDests=legalMoves(state,state.turn).filter(function(m){return m.from&amp;&amp;m.from[0]===r&amp;&amp;m.from[1]===c;});
+  render();
+}
+function onHand(t){
+  if(!canInteract())return;
+  if(sel&amp;&amp;sel.kind===&#x27;hand&#x27;&amp;&amp;sel.t===t){sel=null;selDests=[];render();return;}
+  sel={kind:&#x27;hand&#x27;,t:t};
+  selDests=legalMoves(state,state.turn).filter(function(m){return m.drop===t;});
+  render();
+}
+function onCell(r,c){
+  if(!canInteract())return;
+  var dests=selDests.filter(function(m){return m.to[0]===r&amp;&amp;m.to[1]===c;});
+  if(sel&amp;&amp;dests.length){
+    if(dests.length&gt;1){ // 成る/成らない両方ある
+      pendingPromo=dests;
+      $(&#x27;promo&#x27;).style.display=&#x27;flex&#x27;;
+      return;
+    }
+    doMove(dests[0],true);
+    return;
+  }
+  var p=state.board[r][c];
+  if(p&amp;&amp;p.o===state.turn)selectBoard(r,c);
+  else{sel=null;selDests=[];render();}
+}
+$(&#x27;promoYes&#x27;).onclick=function(){closePromo(true);};
+$(&#x27;promoNo&#x27;).onclick=function(){closePromo(false);};
+function closePromo(promote){
+  $(&#x27;promo&#x27;).style.display=&#x27;none&#x27;;
+  if(!pendingPromo)return;
+  var mv=pendingPromo.filter(function(m){return !!m.promote===promote;})[0];
+  pendingPromo=null;
+  if(mv)doMove(mv,true);
+}
+function doMove(mv,mine){
+  var note=notation(state,mv);
+  applyTo(state,mv);
+  state.log.push(note);
+  sel=null;selDests=[];resignArmed=false;$(&#x27;resignBtn&#x27;).textContent=&#x27;投了&#x27;;
+  var next=state.turn;
+  if(legalMoves(state,next).length===0){
+    state.over=true;state.winner=1-next;
+    state.reason=inCheck(state,next)?&#x27;詰み&#x27;:&#x27;行き場なし&#x27;;
+  }
+  render();turnStatus();
+  if(mine&amp;&amp;mode!==&#x27;solo&#x27;&amp;&amp;conn&amp;&amp;connOpen){
+    conn.send({type:&#x27;move&#x27;,move:{from:mv.from||null,drop:mv.drop||null,to:mv.to,promote:!!mv.promote}});
+  }
+}
+function resetGame(){
+  state=initialState();sel=null;selDests=[];resignArmed=false;
+  $(&#x27;resignBtn&#x27;).textContent=&#x27;投了&#x27;;hideBanner();
+  render();turnStatus();
+}
+function startGame(){
+  started=true;
+  $(&#x27;menuCard&#x27;).style.display=&#x27;none&#x27;;
+  resetGame();
+}
+
+/* ===== PeerJS 通信 ===== */
+var PREFIX=&#x27;shogi-room-&#x27;;
+function genCode(){
+  var chars=&#x27;ABCDEFGHJKMNPQRSTUVWXYZ23456789&#x27;,s=&#x27;&#x27;;
+  for(var i=0;i&lt;6;i++)s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function peerUnavailable(){
+  if(typeof Peer===&#x27;undefined&#x27;){setStatus(&#x27;通信ライブラリを読み込めませんでした&#x27;,&#x27;ネット接続を確認して再読み込みしてね。「1人で両方指す」は使えます&#x27;);return true;}
+  return false;
+}
+function cleanupPeer(){
+  if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}
+  try{if(conn)conn.close();}catch(e){}
+  try{if(peer)peer.destroy();}catch(e){}
+  conn=null;peer=null;connOpen=false;
+}
+function wireConn(c){
+  conn=c;
+  c.on(&#x27;open&#x27;,function(){
+    connOpen=true;
+    if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}
+    if(mode===&#x27;host&#x27;)c.send({type:&#x27;start&#x27;});
+    startGame();
+  });
+  c.on(&#x27;data&#x27;,onData);
+  c.on(&#x27;close&#x27;,function(){
+    var wasOpen=connOpen;connOpen=false;
+    if(started&amp;&amp;!state.over)showBanner(&#x27;相手との接続が切れました&#x27;);
+    if(wasOpen)setStatus(&#x27;接続が切れました&#x27;,&#x27;「やめる」からメニューに戻れます&#x27;);
+    render();
+  });
+  c.on(&#x27;error&#x27;,function(){
+    connOpen=false;
+    showBanner(&#x27;通信エラーが起きました&#x27;);
+    render();
+  });
+}
+function onData(data){
+  if(!data||typeof data!==&#x27;object&#x27;)return;
+  if(data.type===&#x27;start&#x27;&amp;&amp;mode===&#x27;guest&#x27;&amp;&amp;!started){/* open時に開始済み */}
+  else if(data.type===&#x27;move&#x27;){
+    if(mode===&#x27;solo&#x27;||state.over||state.turn===mySide)return;
+    var mv=data.move;if(!mv||!mv.to)return;
+    var legal=legalMoves(state,state.turn).filter(function(m){return sameMove(m,mv);});
+    if(legal.length)doMove(legal[0],false);
+  }
+  else if(data.type===&#x27;resign&#x27;){
+    if(!state.over){state.over=true;state.winner=mySide;state.reason=&#x27;相手の投了&#x27;;render();turnStatus();}
+  }
+  else if(data.type===&#x27;rematch-request&#x27;){
+    showBanner(&#x27;相手が再対局を申し込んでいます&#x27;,&#x27;受ける&#x27;,function(){
+      if(conn&amp;&amp;connOpen)conn.send({type:&#x27;rematch-accept&#x27;});
+      resetGame();
+    });
+  }
+  else if(data.type===&#x27;rematch-accept&#x27;){resetGame();}
+}
+function peerErrorText(err){
+  var t=err&amp;&amp;err.type;
+  if(t===&#x27;peer-unavailable&#x27;)return &#x27;その部屋コードの部屋が見つかりません。コードを確認してね&#x27;;
+  if(t===&#x27;unavailable-id&#x27;)return &#x27;部屋コードが重なりました。もう一度「部屋を作る」を押してね&#x27;;
+  if(t===&#x27;network&#x27;||t===&#x27;server-error&#x27;||t===&#x27;socket-error&#x27;||t===&#x27;socket-closed&#x27;)return &#x27;通信サーバーに接続できませんでした。ネット接続を確認してね&#x27;;
+  if(t===&#x27;browser-incompatible&#x27;)return &#x27;このブラウザでは通信対戦が使えません&#x27;;
+  return &#x27;通信エラーが起きました（&#x27;+(t||&#x27;不明&#x27;)+&#x27;）&#x27;;
+}
+$(&#x27;createBtn&#x27;).onclick=function(){
+  if(peerUnavailable())return;
+  cleanupPeer();mode=&#x27;host&#x27;;mySide=0;started=false;
+  roomCode=genCode();
+  setStatus(&#x27;部屋を作っています…&#x27;);
+  peer=new Peer(PREFIX+roomCode);
+  peer.on(&#x27;open&#x27;,function(){
+    $(&#x27;roomCode&#x27;).textContent=roomCode;
+    $(&#x27;roomBox&#x27;).style.display=&#x27;block&#x27;;
+    setStatus(&#x27;部屋コードを相手に渡してね&#x27;,&#x27;相手が入ると対局が始まります（あなたは先手）&#x27;);
+    render();
+  });
+  peer.on(&#x27;connection&#x27;,function(c){
+    if(conn&amp;&amp;connOpen){try{c.close();}catch(e){}return;}
+    wireConn(c);
+  });
+  peer.on(&#x27;disconnected&#x27;,function(){if(started&amp;&amp;!state.over)showBanner(&#x27;通信サーバーとの接続が切れました&#x27;);});
+  peer.on(&#x27;error&#x27;,function(err){setStatus(peerErrorText(err));});
+};
+$(&#x27;copyBtn&#x27;).onclick=function(){
+  var done=function(){$(&#x27;copyBtn&#x27;).textContent=&#x27;コピーした！&#x27;;setTimeout(function(){$(&#x27;copyBtn&#x27;).textContent=&#x27;コードをコピー&#x27;;},1600);};
+  if(navigator.clipboard&amp;&amp;navigator.clipboard.writeText){
+    navigator.clipboard.writeText(roomCode).then(done,function(){fallbackCopy();});
+  }else fallbackCopy();
+  function fallbackCopy(){
+    var ta=document.createElement(&#x27;textarea&#x27;);ta.value=roomCode;document.body.appendChild(ta);
+    ta.select();try{document.execCommand(&#x27;copy&#x27;);done();}catch(e){setStatus(&#x27;コードは &#x27;+roomCode+&#x27; です&#x27;);}
+    document.body.removeChild(ta);
+  }
+};
+$(&#x27;joinBtn&#x27;).onclick=function(){
+  if(peerUnavailable())return;
+  var code=$(&#x27;codeInput&#x27;).value.trim().toUpperCase();
+  if(code.length&lt;4){setStatus(&#x27;部屋コードを入力してね&#x27;);return;}
+  cleanupPeer();mode=&#x27;guest&#x27;;mySide=1;started=false;
+  setStatus(&#x27;部屋に接続しています…&#x27;);
+  peer=new Peer();
+  peer.on(&#x27;open&#x27;,function(){
+    wireConn(peer.connect(PREFIX+code,{reliable:true}));
+    joinTimer=setTimeout(function(){
+      if(!connOpen){setStatus(&#x27;接続できませんでした&#x27;,&#x27;コードが合っているか、相手が部屋を開いているか確認してね&#x27;);cleanupPeer();render();}
+    },15000);
+  });
+  peer.on(&#x27;disconnected&#x27;,function(){if(started&amp;&amp;!state.over)showBanner(&#x27;通信サーバーとの接続が切れました&#x27;);});
+  peer.on(&#x27;error&#x27;,function(err){setStatus(peerErrorText(err));if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}});
+};
+$(&#x27;codeInput&#x27;).addEventListener(&#x27;input&#x27;,function(){this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,&#x27;&#x27;);});
+$(&#x27;soloBtn&#x27;).onclick=function(){
+  cleanupPeer();mode=&#x27;solo&#x27;;mySide=null;
+  startGame();
+};
+$(&#x27;resignBtn&#x27;).onclick=function(){
+  if(!started||state.over)return;
+  if(!resignArmed){resignArmed=true;this.textContent=&#x27;本当に投了？&#x27;;return;}
+  resignArmed=false;this.textContent=&#x27;投了&#x27;;
+  state.over=true;
+  if(mode===&#x27;solo&#x27;){state.winner=1-state.turn;state.reason=sideName(state.turn)+&#x27;の投了&#x27;;}
+  else{state.winner=1-mySide;state.reason=&#x27;あなたの投了&#x27;;
+    if(conn&amp;&amp;connOpen)conn.send({type:&#x27;resign&#x27;});}
+  sel=null;selDests=[];render();turnStatus();
+};
+$(&#x27;rematchBtn&#x27;).onclick=function(){
+  if(!started)return;
+  if(mode===&#x27;solo&#x27;){resetGame();return;}
+  if(conn&amp;&amp;connOpen){conn.send({type:&#x27;rematch-request&#x27;});setStatus(&#x27;相手に再対局を申し込みました&#x27;,&#x27;相手が受けると盤面がリセットされます&#x27;);}
+};
+$(&#x27;leaveBtn&#x27;).onclick=function(){
+  cleanupPeer();mode=null;mySide=null;started=false;
+  state=initialState();sel=null;selDests=[];
+  $(&#x27;menuCard&#x27;).style.display=&#x27;&#x27;;$(&#x27;roomBox&#x27;).style.display=&#x27;none&#x27;;hideBanner();
+  setStatus(&#x27;対局方法を選んでね&#x27;);
+  render();
+};
+render();
+window.__shogi={legalMoves:legalMoves,initialState:initialState,inCheck:inCheck,applyTo:applyTo,getState:function(){return state;}};
+})();
+
+/* ===== 勉強ページ（🎭） ===== */
+(function(){
+  var page=document.getElementById(&#x27;civicsPage&#x27;);
+  var mask=document.getElementById(&#x27;maskBtn&#x27;);
+  var back=document.getElementById(&#x27;maskBackBtn&#x27;);
+  var menu=document.getElementById(&#x27;menuLink&#x27;);
+  mask.addEventListener(&#x27;click&#x27;,function(){
+    page.hidden=false;mask.style.display=&#x27;none&#x27;;menu.style.display=&#x27;none&#x27;;
+    window.__studyOpen=true;
+    try{parent.postMessage(&#x27;study-open&#x27;,&#x27;*&#x27;);}catch(e){}
+  });
+  back.addEventListener(&#x27;click&#x27;,function(){
+    page.hidden=true;mask.style.display=&#x27;flex&#x27;;menu.style.display=&#x27;flex&#x27;;
+    window.__studyOpen=false;
+    try{parent.postMessage(&#x27;study-close&#x27;,&#x27;*&#x27;);}catch(e){}
+  });
+  document.querySelectorAll(&#x27;.study-tab&#x27;).forEach(function(tab){
+    tab.addEventListener(&#x27;click&#x27;,function(){
+      document.querySelectorAll(&#x27;.study-tab&#x27;).forEach(function(t){t.style.background=&#x27;#e8e8e0&#x27;;t.style.color=&#x27;#333&#x27;;});
+      tab.style.background=&#x27;#222&#x27;;tab.style.color=&#x27;#fff&#x27;;
+      document.querySelectorAll(&#x27;.study-panel&#x27;).forEach(function(p){p.hidden=p.dataset.panel!==tab.dataset.tab;});
+      page.scrollTop=0;
+    });
+  });
+  // 読了チェック + 進捗（この画面を開いている間だけ保持）
+  var heads=[].slice.call(page.querySelectorAll(&#x27;.study-panel h2&#x27;));
+  var saved={};
+  function progress(){
+    var done=heads.filter(function(h){return saved[h.dataset.key];}).length;
+    document.getElementById(&#x27;studyProgressText&#x27;).textContent=&#x27;読了 &#x27;+done+&#x27; / &#x27;+heads.length+&#x27; 章&#x27;;
+    document.getElementById(&#x27;studyProgressBar&#x27;).style.width=(heads.length?done/heads.length*100:0)+&#x27;%&#x27;;
+  }
+  heads.forEach(function(h){
+    var panel=h.closest(&#x27;.study-panel&#x27;).dataset.panel;
+    h.dataset.key=panel+&#x27;:&#x27;+h.textContent.trim();
+    var btn=document.createElement(&#x27;button&#x27;);btn.type=&#x27;button&#x27;;btn.className=&#x27;read-check&#x27;;
+    function renderBtn(){btn.textContent=saved[h.dataset.key]?&#x27;✓ 読んだ&#x27;:&#x27;読んだら押す&#x27;;btn.classList.toggle(&#x27;done&#x27;,!!saved[h.dataset.key]);}
+    btn.addEventListener(&#x27;click&#x27;,function(){saved[h.dataset.key]=!saved[h.dataset.key];renderBtn();progress();});
+    h.appendChild(btn);renderBtn();
+  });progress();
+  // 赤シート
+  var redBtn=document.getElementById(&#x27;redSheetBtn&#x27;);
+  redBtn.addEventListener(&#x27;click&#x27;,function(){
+    var on=page.classList.toggle(&#x27;red-sheet&#x27;);
+    redBtn.textContent=&#x27;赤シート &#x27;+(on?&#x27;ON（太字をタップで表示）&#x27;:&#x27;OFF&#x27;);
+    if(!on)page.querySelectorAll(&#x27;b.revealed&#x27;).forEach(function(b){b.classList.remove(&#x27;revealed&#x27;);});
+  });
+  page.querySelectorAll(&#x27;.study-panel b&#x27;).forEach(function(b){b.addEventListener(&#x27;click&#x27;,function(){if(page.classList.contains(&#x27;red-sheet&#x27;))b.classList.toggle(&#x27;revealed&#x27;);});});
+  // 用語検索
+  var search=document.getElementById(&#x27;studySearch&#x27;);
+  search.addEventListener(&#x27;input&#x27;,function(){
+    var q=search.value.trim();
+    page.querySelectorAll(&#x27;.study-panel&#x27;).forEach(function(panel){
+      var any=false;
+      panel.querySelectorAll(&#x27;h2&#x27;).forEach(function(h){
+        var p=h.nextElementSibling;
+        var hit=!q||(h.textContent+(p?p.textContent:&#x27;&#x27;)).indexOf(q)&gt;=0;
+        h.style.display=hit?&#x27;&#x27;:&#x27;none&#x27;;if(p)p.style.display=hit?&#x27;&#x27;:&#x27;none&#x27;;if(hit)any=true;
+      });
+      if(q)panel.hidden=!any;
+    });
+    if(!q)page.querySelectorAll(&#x27;.study-panel&#x27;).forEach(function(p,i){p.hidden=i!==0;});
+  });
+  // 小テスト
+  var QUIZ=[
+    [&#x27;衆議院の定数は？&#x27;,[&#x27;465人&#x27;,&#x27;248人&#x27;,&#x27;289人&#x27;,&#x27;176人&#x27;],0,&#x27;小選挙区289＋比例176＝465人。&#x27;],
+    [&#x27;小選挙区で落選しても比例で当選することを何という？&#x27;,[&#x27;復活当選&#x27;,&#x27;惜敗率&#x27;,&#x27;重複立候補&#x27;,&#x27;特定枠&#x27;],0,&#x27;重複立候補している場合に起こる。&#x27;],
+    [&#x27;同順位の比例当選順を決めるのは？&#x27;,[&#x27;惜敗率&#x27;,&#x27;得票率&#x27;,&#x27;年齢&#x27;,&#x27;くじ引き&#x27;],0,&#x27;惜敗率＝落選者の得票÷当選者の得票。&#x27;],
+    [&#x27;参議院の定数は？&#x27;,[&#x27;248人&#x27;,&#x27;465人&#x27;,&#x27;242人&#x27;,&#x27;200人&#x27;],0,&#x27;選挙区148＋比例100＝248人。&#x27;],
+    [&#x27;日本国憲法の三大原則に含まれないのは？&#x27;,[&#x27;天皇主権&#x27;,&#x27;国民主権&#x27;,&#x27;基本的人権の尊重&#x27;,&#x27;平和主義&#x27;],0,&#x27;天皇は象徴で、主権は国民にある。&#x27;],
+    [&#x27;内閣が国会に対して連帯して責任を負う制度は？&#x27;,[&#x27;議院内閣制&#x27;,&#x27;大統領制&#x27;,&#x27;三権分立&#x27;,&#x27;地方自治&#x27;],0,&#x27;内閣総理大臣は国会が指名する。&#x27;],
+    [&#x27;地方自治が「民主主義の学校」と呼ばれる理由は？&#x27;,[&#x27;住民が身近な政治に参加できるから&#x27;,&#x27;学校が多いから&#x27;,&#x27;選挙がないから&#x27;,&#x27;国が決めるから&#x27;],0,&#x27;首長と議会を住民が直接選ぶ。&#x27;],
+    [&#x27;経度15度で生じる時差は？&#x27;,[&#x27;1時間&#x27;,&#x27;15分&#x27;,&#x27;2時間&#x27;,&#x27;30分&#x27;],0,&#x27;地球は24時間で360度回る。&#x27;],
+    [&#x27;本初子午線が通る都市は？&#x27;,[&#x27;ロンドン&#x27;,&#x27;パリ&#x27;,&#x27;ニューヨーク&#x27;,&#x27;東京&#x27;],0,&#x27;経度0度の基準。&#x27;],
+    [&#x27;冬に日本海側で雪が多い主な理由は？&#x27;,[&#x27;季節風が日本海で水蒸気を含むから&#x27;,&#x27;台風が多いから&#x27;,&#x27;標高が低いから&#x27;,&#x27;海流が冷たいから&#x27;],0,&#x27;北西の季節風の影響。&#x27;],
+    [&#x27;大宝律令が定められた年は？&#x27;,[&#x27;701年&#x27;,&#x27;645年&#x27;,&#x27;794年&#x27;,&#x27;1185年&#x27;],0,&#x27;律令国家のしくみが整った。&#x27;],
+    [&#x27;鎌倉幕府を開いたのは？&#x27;,[&#x27;源頼朝&#x27;,&#x27;徳川家康&#x27;,&#x27;足利尊氏&#x27;,&#x27;織田信長&#x27;],0,&#x27;御恩と奉公の封建制度。&#x27;],
+    [&#x27;江戸幕府が大名を統制するために行ったのは？&#x27;,[&#x27;参勤交代&#x27;,&#x27;冠位十二階&#x27;,&#x27;十七条の憲法&#x27;,&#x27;地租改正&#x27;],0,&#x27;大名が江戸と領地を行き来した。&#x27;],
+    [&#x27;設計図で正面・平面・側面から描く方法は？&#x27;,[&#x27;第三角法&#x27;,&#x27;等角図&#x27;,&#x27;透視図&#x27;,&#x27;展開図&#x27;],0,&#x27;技術の製図の基本。&#x27;],
+    [&#x27;プログラムの三つの基本構造は？&#x27;,[&#x27;順次・分岐・反復&#x27;,&#x27;入力・処理・出力&#x27;,&#x27;記憶・演算・制御&#x27;,&#x27;設計・製作・評価&#x27;],0,&#x27;順次・分岐（条件）・反復（繰り返し）。&#x27;],
+    [&#x27;モーターの働きは？&#x27;,[&#x27;電気を回転運動に変える&#x27;,&#x27;運動を電気に変える&#x27;,&#x27;熱を光に変える&#x27;,&#x27;音を電気に変える&#x27;],0,&#x27;逆が発電機。&#x27;],
+    [&#x27;体をつくる材料になる栄養素は？&#x27;,[&#x27;たんぱく質&#x27;,&#x27;炭水化物&#x27;,&#x27;脂質&#x27;,&#x27;ビタミン&#x27;],0,&#x27;肉・魚・卵・大豆などに多い。&#x27;],
+    [&#x27;包丁を使うとき食材を押さえる手の形は？&#x27;,[&#x27;猫の手&#x27;,&#x27;グー&#x27;,&#x27;パー&#x27;,&#x27;指を伸ばす&#x27;],0,&#x27;指先を丸めて安全に。&#x27;],
+    [&#x27;吸湿性が高い天然繊維は？&#x27;,[&#x27;綿&#x27;,&#x27;ポリエステル&#x27;,&#x27;ナイロン&#x27;,&#x27;アクリル&#x27;],0,&#x27;毛は保温性に優れる。&#x27;],
+    [&#x27;契約を一定期間内に無条件で解約できる制度は？&#x27;,[&#x27;クーリング・オフ&#x27;,&#x27;リコール&#x27;,&#x27;保証期間&#x27;,&#x27;返品保証&#x27;],0,&#x27;訪問販売などが対象。&#x27;]
+  ];
+  var quizBox=document.getElementById(&#x27;quizBox&#x27;),qi=0,score=0,order=[];
+  function shuffle(a){for(var i=a.length-1;i&gt;0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function showQ(){
+    if(qi&gt;=order.length){quizBox.innerHTML=&#x27;&lt;p style=&quot;font-weight:800;font-size:18px;&quot;&gt;結果：&#x27;+score+&#x27; / &#x27;+order.length+&#x27; 問正解&lt;/p&gt;&lt;button class=&quot;quiz-choice&quot; id=&quot;quizRetry&quot;&gt;もう一度&lt;/button&gt;&lt;button class=&quot;quiz-choice&quot; id=&quot;quizClose&quot;&gt;閉じる&lt;/button&gt;&#x27;;
+      document.getElementById(&#x27;quizRetry&#x27;).onclick=startQuiz;
+      document.getElementById(&#x27;quizClose&#x27;).onclick=function(){quizBox.hidden=true;};return;}
+    var item=order[qi],choices=shuffle(item[1].map(function(c,i){return{text:c,ok:i===item[2]};}));
+    quizBox.innerHTML=&#x27;&lt;p style=&quot;color:#888;font-weight:700;margin:0;&quot;&gt;小テスト &#x27;+(qi+1)+&#x27; / &#x27;+order.length+&#x27;&lt;/p&gt;&lt;p style=&quot;font-weight:800;font-size:17px;&quot;&gt;&#x27;+item[0]+&#x27;&lt;/p&gt;&lt;div id=&quot;quizChoices&quot;&gt;&lt;/div&gt;&lt;p id=&quot;quizExplain&quot; style=&quot;font-weight:700;&quot;&gt;&lt;/p&gt;&#x27;;
+    var box=document.getElementById(&#x27;quizChoices&#x27;);
+    choices.forEach(function(c){var b=document.createElement(&#x27;button&#x27;);b.type=&#x27;button&#x27;;b.className=&#x27;quiz-choice&#x27;;b.textContent=c.text;
+      b.onclick=function(){box.querySelectorAll(&#x27;button&#x27;).forEach(function(x){x.disabled=true;});
+        b.style.background=c.ok?&#x27;#e6f7e6&#x27;:&#x27;#fde8e8&#x27;;if(c.ok)score++;
+        document.getElementById(&#x27;quizExplain&#x27;).textContent=(c.ok?&#x27;正解！&#x27;:&#x27;不正解。正解は「&#x27;+item[1][item[2]]+&#x27;」。&#x27;)+&#x27; &#x27;+item[3];
+        var next=document.createElement(&#x27;button&#x27;);next.type=&#x27;button&#x27;;next.className=&#x27;quiz-choice&#x27;;next.textContent=qi+1&gt;=order.length?&#x27;結果を見る&#x27;:&#x27;次の問題へ&#x27;;
+        next.onclick=function(){qi++;showQ();};quizBox.appendChild(next);};
+      box.appendChild(b);});
+  }
+  function startQuiz(){order=shuffle(QUIZ.slice());qi=0;score=0;quizBox.hidden=false;showQ();}
+  document.getElementById(&#x27;quizBtn&#x27;).addEventListener(&#x27;click&#x27;,startQuiz);
+})();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</template>
 <div id="player"><iframe id="frame" title="game"></iframe></div>
 <button id="menuBtn">☰ ゲーム一覧</button>
 <template id="coinTpl">&lt;!doctype html&gt;
@@ -2698,6 +3383,7 @@ function closeGame(){
   frame.srcdoc='';document.body.style.overflow='';
 }
 document.getElementById('coinCard').onclick=()=>openGame('coinTpl');
+document.getElementById('shogiCard').onclick=()=>openGame('shogiTpl');
 /* 戦う is locked for now */
 menuBtn.onclick=closeGame;
 window.addEventListener('message',e=>{if(e.data==='study-open')menuBtn.style.display='none';else if(e.data==='study-close'&&player.style.display==='block')menuBtn.style.display='flex';});
