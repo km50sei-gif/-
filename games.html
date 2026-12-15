@@ -254,6 +254,32 @@ h1{font-family:var(--serif);font-weight:900;font-size:24px;margin:0;letter-spaci
 .promo-choice .cap{font-weight:900;font-size:16px}
 .promo-choice .cap2{font-size:12px;color:#8a7a52;font-weight:700}
 #maskBtn{position:fixed;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:9999;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;opacity:.12}
+.wrap{display:flex;gap:8px;align-items:flex-start;max-width:1150px;height:calc(100dvh - 104px)}
+.leftpanel{flex:0 0 320px;max-width:44%;height:100%;overflow-y:auto;overflow-x:hidden;padding-right:2px;scrollbar-width:thin}
+.rightpanel{flex:1;min-width:0}
+.rightpanel .boardwrap{width:min(100%,calc(100dvh - 215px));margin:0 auto}
+#collapseBtn{width:100%;padding:10px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-weight:800;margin-bottom:8px}
+#chatBox{display:none;background:#8cabd8;border-radius:16px;padding:10px;height:calc(100% - 52px);flex-direction:column}
+body.panel-collapsed #chatBox{display:flex}
+body.panel-collapsed #menuCard,body.panel-collapsed .sub,body.panel-collapsed #log,body.panel-collapsed .note{display:none!important}
+#chatMsgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:4px 2px}
+.chatmsg{max-width:82%;padding:8px 11px;border-radius:16px;font-size:14.5px;line-height:1.45;word-break:break-word;background:#fff;color:#222;align-self:flex-start;border-bottom-left-radius:5px}
+.chatmsg.mine{background:#8de055;align-self:flex-end;border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.chatmsg.sys{background:rgba(0,0,0,.18);color:#fff;align-self:center;font-size:12px;border-radius:999px;padding:4px 10px}
+#chatRow{display:flex;gap:6px;margin-top:8px}
+#chatInput{flex:1;min-width:0;padding:11px 12px;border:0;border-radius:999px;font-size:15px}
+#chatSend{flex:0 0 auto;padding:11px 16px;border:0;border-radius:999px;background:#06c755;color:#fff;font-weight:800}
+@media (max-width:640px){
+ .leftpanel{flex-basis:42%}
+ .rightpanel .boardwrap{width:100%}
+ h1{font-size:19px}
+ .bigbtn{font-size:14px;padding:11px 4px}
+ .joinrow{flex-direction:column}
+ .joinrow button{flex:none}
+ .seg button{font-size:12.5px}
+ .controls{flex-wrap:wrap}
+ .controls button{flex:1 1 40%}
+}
 @media (prefers-reduced-motion:reduce){
   .cell.check{animation:none}
   #checkToast.show{animation:none}
@@ -263,6 +289,12 @@ h1{font-family:var(--serif);font-weight:900;font-size:24px;margin:0;letter-spaci
 &lt;body&gt;
 
 &lt;div class=&quot;wrap&quot;&gt;
+ &lt;div class=&quot;leftpanel&quot;&gt;
+  &lt;button id=&quot;collapseBtn&quot; type=&quot;button&quot;&gt;◀ メニューをたたんでチャット&lt;/button&gt;
+  &lt;div id=&quot;chatBox&quot;&gt;
+    &lt;div id=&quot;chatMsgs&quot;&gt;&lt;div class=&quot;chatmsg sys&quot;&gt;通信対戦の相手とチャットできるよ&lt;/div&gt;&lt;/div&gt;
+    &lt;div id=&quot;chatRow&quot;&gt;&lt;input id=&quot;chatInput&quot; placeholder=&quot;メッセージ&quot; maxlength=&quot;200&quot; autocomplete=&quot;off&quot;&gt;&lt;button id=&quot;chatSend&quot; type=&quot;button&quot;&gt;送信&lt;/button&gt;&lt;/div&gt;
+  &lt;/div&gt;
   &lt;h1&gt;将棋対戦&lt;/h1&gt;
   &lt;p class=&quot;sub&quot;&gt;部屋コードで友だちと、コンピュータとも対局できるよ&lt;/p&gt;
 
@@ -299,18 +331,6 @@ h1{font-family:var(--serif);font-weight:900;font-size:24px;margin:0;letter-spaci
     &lt;button class=&quot;bigbtn ghost&quot; id=&quot;soloBtn&quot;&gt;1人で両方指す&lt;/button&gt;
   &lt;/section&gt;
 
-  &lt;div id=&quot;status&quot;&gt;対局方法を選んでね&lt;/div&gt;
-  &lt;p id=&quot;hint&quot;&gt;&lt;/p&gt;
-  &lt;div id=&quot;banner&quot;&gt;&lt;/div&gt;
-
-  &lt;div class=&quot;komadai&quot; id=&quot;handTop&quot;&gt;&lt;/div&gt;
-  &lt;div class=&quot;boardwrap&quot;&gt;
-    &lt;div class=&quot;coords&quot; id=&quot;coords&quot;&gt;&lt;/div&gt;
-    &lt;div id=&quot;board&quot;&gt;&lt;/div&gt;
-    &lt;div class=&quot;dan&quot; id=&quot;dan&quot;&gt;&lt;/div&gt;
-  &lt;/div&gt;
-  &lt;div class=&quot;komadai&quot; id=&quot;handBottom&quot;&gt;&lt;/div&gt;
-
   &lt;div class=&quot;controls&quot;&gt;
     &lt;button id=&quot;resignBtn&quot; class=&quot;danger&quot; disabled&gt;投了&lt;/button&gt;
     &lt;button id=&quot;rematchBtn&quot; disabled&gt;再対局&lt;/button&gt;
@@ -319,6 +339,21 @@ h1{font-family:var(--serif);font-weight:900;font-size:24px;margin:0;letter-spaci
   &lt;/div&gt;
   &lt;div id=&quot;log&quot;&gt;&lt;/div&gt;
   &lt;p class=&quot;note&quot;&gt;駒をタップすると行けるマスが光るよ。持ち駒もタップして打てる。二歩・打ち歩詰め・王手放置は指せないようになっているよ。待ったはなし。&lt;/p&gt;
+  &lt;div id=&quot;status&quot;&gt;対局方法を選んでね&lt;/div&gt;
+  &lt;p id=&quot;hint&quot;&gt;&lt;/p&gt;
+  &lt;div id=&quot;banner&quot;&gt;&lt;/div&gt;
+
+ &lt;/div&gt;
+ &lt;div class=&quot;rightpanel&quot;&gt;
+  &lt;div class=&quot;komadai&quot; id=&quot;handTop&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;boardwrap&quot;&gt;
+    &lt;div class=&quot;coords&quot; id=&quot;coords&quot;&gt;&lt;/div&gt;
+    &lt;div id=&quot;board&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;dan&quot; id=&quot;dan&quot;&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;komadai&quot; id=&quot;handBottom&quot;&gt;&lt;/div&gt;
+
+ &lt;/div&gt;
 &lt;/div&gt;
 
 &lt;div id=&quot;checkToast&quot;&gt;王手！&lt;/div&gt;
@@ -1144,6 +1179,7 @@ function onData(data){
     });
   }
   else if(data.type===&#x27;rematch-accept&#x27;){resetGame();}
+  else if(data.type===&#x27;chat&#x27;&amp;&amp;typeof data.text===&#x27;string&#x27;){addChat(data.text.slice(0,200),false);}
 }
 function peerErrorText(err){
   var t=err&amp;&amp;err.type;
@@ -1254,6 +1290,23 @@ $(&#x27;leaveBtn&#x27;).onclick=function(){
 };
 document.querySelector(&#x27;.boardwrap&#x27;).addEventListener(&#x27;touchmove&#x27;,function(e){e.preventDefault();},{passive:false});
 document.querySelectorAll(&#x27;.komadai&#x27;).forEach(function(el){el.addEventListener(&#x27;touchmove&#x27;,function(e){e.preventDefault();},{passive:false});});
+$(&#x27;collapseBtn&#x27;).onclick=function(){
+  var c=document.body.classList.toggle(&#x27;panel-collapsed&#x27;);
+  this.textContent=c?&#x27;▶ メニューを開く&#x27;:&#x27;◀ メニューをたたんでチャット&#x27;;
+};
+function addChat(text,mine){
+  var d=document.createElement(&#x27;div&#x27;);d.className=&#x27;chatmsg&#x27;+(mine?&#x27; mine&#x27;:&#x27;&#x27;);d.textContent=text;
+  $(&#x27;chatMsgs&#x27;).appendChild(d);$(&#x27;chatMsgs&#x27;).scrollTop=$(&#x27;chatMsgs&#x27;).scrollHeight;
+}
+function sendChat(){
+  var t=$(&#x27;chatInput&#x27;).value.trim();if(!t)return;
+  $(&#x27;chatInput&#x27;).value=&#x27;&#x27;;
+  addChat(t,true);
+  if(conn&amp;&amp;connOpen)conn.send({type:&#x27;chat&#x27;,text:t});
+  else addChat(&#x27;相手とつながっていないよ&#x27;,false);
+}
+$(&#x27;chatSend&#x27;).onclick=sendChat;
+$(&#x27;chatInput&#x27;).addEventListener(&#x27;keydown&#x27;,function(e){if(e.key===&#x27;Enter&#x27;)sendChat();});
 render();
 window.__shogi={legalMoves:legalMoves,initialState:initialState,inCheck:inCheck,applyTo:applyTo,
   cpuChooseMove:cpuChooseMove,engFromState:engFromState,engGenMoves:engGenMoves,
