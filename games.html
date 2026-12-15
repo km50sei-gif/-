@@ -67,7 +67,8 @@ function Peer(id){
     else if(msg.type===&#x27;CANDIDATE&#x27;){var c2=self.conns[msg.payload.connectionId];if(c2&amp;&amp;c2.pc&amp;&amp;msg.payload.candidate)c2.pc.addIceCandidate(new RTCIceCandidate(msg.payload.candidate)).catch(function(){});}
     else if(msg.type===&#x27;LEAVE&#x27;){for(var k in self.conns){if(self.conns[k].remoteId===msg.src)self.conns[k].close();}}
   };
-  ws.onclose=function(){if(!self.destroyed)self.emit(&#x27;disconnected&#x27;);};
+  var hb=setInterval(function(){if(ws.readyState===1)ws.send(JSON.stringify({type:&#x27;HEARTBEAT&#x27;}));},5000);self._hb=hb;
+  ws.onclose=function(){clearInterval(hb);if(!self.destroyed)self.emit(&#x27;disconnected&#x27;);};
   ws.onerror=function(){if(!self.destroyed)self.emit(&#x27;error&#x27;,{type:&#x27;network&#x27;});};
 }
 Peer.prototype=Object.create(Emitter.prototype);
