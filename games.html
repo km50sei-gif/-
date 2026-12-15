@@ -318,7 +318,7 @@ h1{font-family:var(--serif);font-weight:900;font-size:24px;margin:0;letter-spaci
     &lt;button id=&quot;leaveBtn&quot; disabled&gt;やめる&lt;/button&gt;
   &lt;/div&gt;
   &lt;div id=&quot;log&quot;&gt;&lt;/div&gt;
-  &lt;p class=&quot;note&quot;&gt;駒をタップすると行けるマスが光るよ。持ち駒もタップして打てる。二歩は指せないよ。王手は無視して指せるけど、王を取られたら負けだよ。待ったはなし。&lt;/p&gt;
+  &lt;p class=&quot;note&quot;&gt;駒をタップすると行けるマスが光るよ。持ち駒もタップして打てる。二歩・打ち歩詰め・王手放置は指せないようになっているよ。待ったはなし。&lt;/p&gt;
 &lt;/div&gt;
 
 &lt;div id=&quot;checkToast&quot;&gt;王手！&lt;/div&gt;
@@ -469,7 +469,9 @@ function legalMoves(st,side,checkUchifuzume){
       var opts=[false];
       if(canPromote(p,[r,c],to))opts=mustPromote(p,to)?[true]:[false,true]; /* 行き場なしは強制成り */
       for(var j=0;j&lt;opts.length;j++){
-        moves.push({from:[r,c],to:to,promote:opts[j]}); /* 王手放置も可。王を取れば勝ち */
+        var mv={from:[r,c],to:to,promote:opts[j]};
+        var ns=clone(st);ns.turn=side;applyTo(ns,mv);
+        if(!inCheck(ns,side))moves.push(mv); /* 王手放置・自殺手は除外 */
       }}}
   var hand=st.hands[side];
   HAND_ORDER.forEach(function(t){
@@ -482,7 +484,11 @@ function legalMoves(st,side,checkUchifuzume){
       if(t===&#x27;FU&#x27;){var nifu=false;                                  /* 二歩 */
         for(var rr=0;rr&lt;9;rr++){var q=st.board[rr][c2];if(q&amp;&amp;q.t===&#x27;FU&#x27;&amp;&amp;q.o===side&amp;&amp;!q.p)nifu=true;}
         if(nifu)continue;}
-      moves.push({drop:t,to:[r2,c2],promote:false});
+      var mv={drop:t,to:[r2,c2],promote:false};
+      var ns=clone(st);ns.turn=side;applyTo(ns,mv);
+      if(inCheck(ns,side))continue;                                /* 王手放置 */
+      if(t===&#x27;FU&#x27;&amp;&amp;checkUchifuzume&amp;&amp;inCheck(ns,1-side)&amp;&amp;legalMoves(ns,1-side,false).length===0)continue; /* 打ち歩詰め */
+      moves.push(mv);
     }
   });
   return moves;
@@ -669,7 +675,18 @@ function engGenMoves(e,side,checkUchifuzume){
       moves.push((81+t)|(sq&lt;&lt;7));
     }
   }
-  return moves; /* 王手放置も可。王を取れば勝ち */
+  /* 合法性フィルタ：王手放置・打ち歩詰めを除外 */
+  var legal=[];
+  for(i=0;i&lt;moves.length;i++){
+    var mv=moves[i],undo=engMake(e,mv,side);
+    var ok=!engAttacked(e.b,e.kings[side],1-side);
+    if(ok&amp;&amp;checkUchifuzume&amp;&amp;(mv&amp;127)===82&amp;&amp;engAttacked(e.b,e.kings[1-side],side)){
+      if(engGenMoves(e,1-side,false).length===0)ok=false;   /* 打ち歩詰め */
+    }
+    engUnmake(e,mv,side,undo);
+    if(ok)legal.push(mv);
+  }
+  return legal;
 }
 function engMake(e,mv,side){
   var from=mv&amp;127,to=(mv&gt;&gt;7)&amp;127,promote=(mv&gt;&gt;14)&amp;1,sgn=side===0?1:-1;
