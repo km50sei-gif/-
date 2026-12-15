@@ -128,7 +128,7 @@ body{margin:0;font-family:system-ui,-apple-system,&#x27;Hiragino Kaku Gothic Pro
   color:#f3ecdc;min-height:100dvh;
   padding:50px 6px calc(56px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 button{font:inherit;cursor:pointer}
-.wrap{max-width:min(600px,calc(100dvh - 250px));min-width:min(320px,100%);margin:0 auto}html,body{overscroll-behavior:none}
+.wrap{max-width:min(600px,calc(100dvh - 250px));min-width:min(320px,100%);margin:0 auto}html,body{overscroll-behavior:none;height:100dvh;overflow:hidden;position:fixed;inset:0;width:100%}
 h1{font-family:var(--serif);font-weight:900;font-size:24px;margin:0;letter-spacing:.34em;text-indent:.34em;text-align:center;color:#f7efdb;text-shadow:0 2px 10px rgba(0,0,0,.5)}
 .sub{text-align:center;color:#b9c2d8;font-size:12px;margin:0 0 8px;letter-spacing:.08em}
 #menuLink{position:fixed;left:10px;top:10px;z-index:9997;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.94);color:#222;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.35)}
@@ -226,7 +226,7 @@ h1{font-family:var(--serif);font-weight:900;font-size:24px;margin:0;letter-spaci
 .controls button{flex:1;padding:9px 2px;border-radius:12px;font-weight:800;font-size:15px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)}
 .controls button.danger{background:#b5442c;border-color:#b5442c}
 .controls button:disabled{opacity:.4}
-#log{margin-top:6px;background:rgba(8,11,24,.5);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.9;max-height:84px;overflow:auto;font-family:var(--serif)}
+#log{margin-top:6px;touch-action:pan-y;background:rgba(8,11,24,.5);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.9;max-height:84px;overflow:auto;font-family:var(--serif)}
 #log:empty{display:none}
 .note{font-size:11.5px;color:#9fb0cc;text-align:center;line-height:1.5;margin-top:6px}
 
@@ -439,7 +439,7 @@ function applyTo(st,mv){
     st.board[mv.to[0]][mv.to[1]]={t:mv.drop,o:side,p:false};}
   else{var piece=st.board[mv.from[0]][mv.from[1]];
     var cap=st.board[mv.to[0]][mv.to[1]];
-    if(cap)st.hands[side][cap.t]=(st.hands[side][cap.t]||0)+1;
+    if(cap&amp;&amp;cap.t!==&#x27;OU&#x27;)st.hands[side][cap.t]=(st.hands[side][cap.t]||0)+1;
     st.board[mv.from[0]][mv.from[1]]=null;
     if(mv.promote)piece.p=true;
     st.board[mv.to[0]][mv.to[1]]=piece;}
@@ -469,9 +469,7 @@ function legalMoves(st,side,checkUchifuzume){
       var opts=[false];
       if(canPromote(p,[r,c],to))opts=mustPromote(p,to)?[true]:[false,true]; /* 行き場なしは強制成り */
       for(var j=0;j&lt;opts.length;j++){
-        var mv={from:[r,c],to:to,promote:opts[j]};
-        var ns=clone(st);ns.turn=side;applyTo(ns,mv);
-        if(!inCheck(ns,side))moves.push(mv); /* 王手放置・自殺手は除外 */
+        moves.push({from:[r,c],to:to,promote:opts[j]}); /* 王手放置も可。王を取れば勝ち */
       }}}
   var hand=st.hands[side];
   HAND_ORDER.forEach(function(t){
@@ -484,11 +482,7 @@ function legalMoves(st,side,checkUchifuzume){
       if(t===&#x27;FU&#x27;){var nifu=false;                                  /* 二歩 */
         for(var rr=0;rr&lt;9;rr++){var q=st.board[rr][c2];if(q&amp;&amp;q.t===&#x27;FU&#x27;&amp;&amp;q.o===side&amp;&amp;!q.p)nifu=true;}
         if(nifu)continue;}
-      var mv={drop:t,to:[r2,c2],promote:false};
-      var ns=clone(st);ns.turn=side;applyTo(ns,mv);
-      if(inCheck(ns,side))continue;                                /* 王手放置 */
-      if(t===&#x27;FU&#x27;&amp;&amp;checkUchifuzume&amp;&amp;inCheck(ns,1-side)&amp;&amp;legalMoves(ns,1-side,false).length===0)continue; /* 打ち歩詰め */
-      moves.push(mv);
+      moves.push({drop:t,to:[r2,c2],promote:false});
     }
   });
   return moves;
@@ -675,18 +669,7 @@ function engGenMoves(e,side,checkUchifuzume){
       moves.push((81+t)|(sq&lt;&lt;7));
     }
   }
-  /* 合法性フィルタ：王手放置・打ち歩詰めを除外 */
-  var legal=[];
-  for(i=0;i&lt;moves.length;i++){
-    var mv=moves[i],undo=engMake(e,mv,side);
-    var ok=!engAttacked(e.b,e.kings[side],1-side);
-    if(ok&amp;&amp;checkUchifuzume&amp;&amp;(mv&amp;127)===82&amp;&amp;engAttacked(e.b,e.kings[1-side],side)){
-      if(engGenMoves(e,1-side,false).length===0)ok=false;   /* 打ち歩詰め */
-    }
-    engUnmake(e,mv,side,undo);
-    if(ok)legal.push(mv);
-  }
-  return legal;
+  return moves; /* 王手放置も可。王を取れば勝ち */
 }
 function engMake(e,mv,side){
   var from=mv&amp;127,to=(mv&gt;&gt;7)&amp;127,promote=(mv&gt;&gt;14)&amp;1,sgn=side===0?1:-1;
@@ -695,7 +678,8 @@ function engMake(e,mv,side){
   else{
     var v=e.b[from],cap=e.b[to];
     undo.cap=cap;
-    if(cap)e.hands[side][Math.abs(cap)%16]++;
+    if(cap&amp;&amp;Math.abs(cap)%16!==8)e.hands[side][Math.abs(cap)%16]++;
+    if(cap&amp;&amp;Math.abs(cap)%16===8)e.kings[1-side]=-1;
     e.b[from]=0;
     e.b[to]=promote?v+sgn*16:v;
     if(Math.abs(v)%16===8)e.kings[side]=to;
@@ -710,7 +694,8 @@ function engUnmake(e,mv,side,undo){
     if(promote)v-=sgn*16;
     e.b[from]=v;
     e.b[to]=undo.cap;
-    if(undo.cap)e.hands[side][Math.abs(undo.cap)%16]--;
+    if(undo.cap&amp;&amp;Math.abs(undo.cap)%16!==8)e.hands[side][Math.abs(undo.cap)%16]--;
+    if(undo.cap&amp;&amp;Math.abs(undo.cap)%16===8)e.kings[1-side]=to;
     if(Math.abs(v)%16===8)e.kings[side]=from;
   }
 }
@@ -764,6 +749,8 @@ function orderMoves(e,moves,side){
   return scored.map(function(x){return x.mv;});
 }
 function quiesce(e,side,alpha,beta,ply){
+  if(e.kings[side]&lt;0)return -100000+ply;
+  if(e.kings[1-side]&lt;0)return 100000-ply;
   if((++searchNodes&amp;2047)===0&amp;&amp;Date.now()&gt;searchDeadline)throw &#x27;timeout&#x27;;
   var inChk=engAttacked(e.b,e.kings[side],1-side);
   var stand=engEval(e,side);
@@ -787,6 +774,8 @@ function quiesce(e,side,alpha,beta,ply){
   return alpha;
 }
 function negamax(e,side,depth,alpha,beta,ply){
+  if(e.kings[side]&lt;0)return -100000+ply;
+  if(e.kings[1-side]&lt;0)return 100000-ply;
   if((++searchNodes&amp;2047)===0&amp;&amp;Date.now()&gt;searchDeadline)throw &#x27;timeout&#x27;;
   if(depth&lt;=0)return quiesce(e,side,alpha,beta,ply);
   var moves=engGenMoves(e,side,true);
@@ -1031,13 +1020,17 @@ function closePromo(promote){
 }
 function doMove(mv,mine){
   var captured=!mv.drop&amp;&amp;!!state.board[mv.to[0]][mv.to[1]];
+  var capturedKing=!mv.drop&amp;&amp;state.board[mv.to[0]][mv.to[1]]&amp;&amp;state.board[mv.to[0]][mv.to[1]].t===&#x27;OU&#x27;;
+  var mover=state.turn;
   var note=notation(state,mv);
   applyTo(state,mv);
   state.log.push(note);
   sel=null;selDests=[];setHint(&#x27;&#x27;);resignArmed=false;$(&#x27;resignBtn&#x27;).textContent=&#x27;投了&#x27;;
   var next=state.turn;
   var givesCheck=inCheck(state,next);
-  if(legalMoves(state,next).length===0){
+  if(capturedKing){
+    state.over=true;state.winner=mover;state.reason=&#x27;王を取った&#x27;;
+  }else if(legalMoves(state,next).length===0){
     state.over=true;state.winner=1-next;
     state.reason=givesCheck?&#x27;詰み&#x27;:&#x27;行き場なし&#x27;;
   }
