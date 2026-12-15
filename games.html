@@ -1320,12 +1320,12 @@ window.__shogi={legalMoves:legalMoves,initialState:initialState,inCheck:inCheck,
   var back=document.getElementById(&#x27;maskBackBtn&#x27;);
   var menu=document.getElementById(&#x27;menuLink&#x27;);
   mask.addEventListener(&#x27;click&#x27;,function(){
-    page.hidden=false;mask.style.display=&#x27;none&#x27;;menu.style.display=&#x27;none&#x27;;
+    page.hidden=false;mask.style.display=&#x27;none&#x27;;if(menu)menu.style.display=&#x27;none&#x27;;
     window.__studyOpen=true;
     try{parent.postMessage(&#x27;study-open&#x27;,&#x27;*&#x27;);}catch(e){}
   });
   back.addEventListener(&#x27;click&#x27;,function(){
-    page.hidden=true;mask.style.display=&#x27;flex&#x27;;menu.style.display=&#x27;flex&#x27;;
+    page.hidden=true;mask.style.display=&#x27;flex&#x27;;if(menu)menu.style.display=&#x27;flex&#x27;;
     window.__studyOpen=false;
     try{parent.postMessage(&#x27;study-close&#x27;,&#x27;*&#x27;);}catch(e){}
   });
