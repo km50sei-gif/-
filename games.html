@@ -6533,7 +6533,7 @@ input:focus{outline:2px solid #c9a44a;outline-offset:1px}
 #roomBox{display:none;background:#fdf6e0;border:2px dashed #c9a44a;border-radius:14px;padding:12px;text-align:center;margin:10px 0}
 #roomCode{font-size:38px;font-weight:900;letter-spacing:.3em;margin:2px 0 8px;color:#7a4d12}
 #copyBtn{padding:11px 22px;border:0;border-radius:999px;background:#b5442c;color:#fff;font-weight:800;font-size:15px}
-#collapseBtn{width:100%;padding:10px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-weight:800;margin-bottom:8px}
+#collapseBtn{width:100%;padding:10px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-weight:800;margin-bottom:8px;position:relative;z-index:3;pointer-events:auto}
 #chatBox{display:none;background:#8cabd8;border-radius:16px;padding:10px;flex:1 1 auto;min-height:200px;flex-direction:column}
 body.panel-collapsed #chatBox{display:flex;animation:chatIn .26s ease-out;min-height:min(54dvh,560px)}
 @keyframes chatIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
@@ -6667,7 +6667,7 @@ body.in-game h1{font-size:18px}
 
 &lt;div class=&quot;wrap&quot;&gt;
  &lt;div class=&quot;leftpanel&quot;&gt;
-  &lt;button id=&quot;collapseBtn&quot; type=&quot;button&quot;&gt;◀ メニューをたたんでチャット&lt;/button&gt;
+  &lt;button id=&quot;collapseBtn&quot; type=&quot;button&quot; aria-expanded=&quot;true&quot; aria-controls=&quot;chatBox&quot;&gt;◀ メニューをたたんでチャット&lt;/button&gt;
   &lt;div id=&quot;chatBox&quot;&gt;
     &lt;div id=&quot;chatMsgs&quot;&gt;&lt;div class=&quot;chatmsg sys&quot;&gt;通信対戦の相手、またはコンピュータとチャットできるよ&lt;/div&gt;&lt;/div&gt;
     &lt;div id=&quot;chatRow&quot;&gt;&lt;input id=&quot;chatInput&quot; placeholder=&quot;メッセージ&quot; maxlength=&quot;200&quot; autocomplete=&quot;off&quot;&gt;&lt;button id=&quot;chatSend&quot; type=&quot;button&quot;&gt;送信&lt;/button&gt;&lt;/div&gt;
@@ -6793,6 +6793,12 @@ var resultKey=null,resultTimer=null,confettiRaf=null,startBannerTimer=null;
 var peer=null,conn=null,connOpen=false,roomCode=&#x27;&#x27;,joinTimer=null,netMode=null;
 
 function colorName(color){return color===RED?&#x27;赤&#x27;:&#x27;黄&#x27;;}
+/* 左パネルを先頭に戻す（メニューをスクロールしたまま対局を始めても
+   「メニューをたたんでチャット」ボタンが画面外に残らないように） */
+function resetPanelScroll(){
+  var lp=document.querySelector(&#x27;.leftpanel&#x27;);
+  if(lp)lp.scrollTop=0;
+}
 function levelName(l){return {easy:&#x27;かんたん&#x27;,normal:&#x27;ふつう&#x27;,hard:&#x27;むずかしい&#x27;}[l]||&#x27;&#x27;;}
 
 function newGame(mode){
@@ -6806,6 +6812,7 @@ function newGame(mode){
     mode:mode,level:level,humanColor:humanColor,reason:&#x27;&#x27;};
   $(&#x27;banner&#x27;).style.display=&#x27;none&#x27;;
   document.body.classList.add(&#x27;in-game&#x27;);
+  resetPanelScroll();
   render();
   showStartBanner(wasOver);
   startAnimLoop();
@@ -7418,6 +7425,7 @@ function leaveGame(){
   if(cpuTimer){clearTimeout(cpuTimer);cpuTimer=null;}
   hideResultOverlay(true);resultKey=null;falling=null;
   document.body.classList.remove(&#x27;in-game&#x27;);
+  resetPanelScroll();
   state=null;hoverCol=null;
   $(&#x27;roomBox&#x27;).style.display=&#x27;none&#x27;;
   $(&#x27;banner&#x27;).style.display=&#x27;none&#x27;;
@@ -7524,6 +7532,7 @@ function prepareOnline(mode){
   netMode=mode;state=null;hoverCol=null;falling=null;
   hideResultOverlay(true);resultKey=null;
   document.body.classList.remove(&#x27;in-game&#x27;);
+  resetPanelScroll();
   $(&#x27;banner&#x27;).style.display=&#x27;none&#x27;;
   $(&#x27;roomBox&#x27;).style.display=&#x27;none&#x27;;
 }
@@ -7596,11 +7605,15 @@ $(&#x27;codeInput&#x27;).addEventListener(&#x27;input&#x27;,function(){this.valu
 $(&#x27;customCodeInput&#x27;).addEventListener(&#x27;input&#x27;,function(){this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,&#x27;&#x27;);});
 
 /* ===== チャット（将棋と同じ左パネル折りたたみ・LINE風） ===== */
-$(&#x27;collapseBtn&#x27;).onclick=function(){
+$(&#x27;collapseBtn&#x27;).addEventListener(&#x27;click&#x27;,function(){
   var c=document.body.classList.toggle(&#x27;panel-collapsed&#x27;);
+  /* bodyクラスのCSSだけでなく、チャット欄の表示も直接切り替える
+     （対局中・メニュー中どちらでも確実に開閉するため） */
+  $(&#x27;chatBox&#x27;).style.display=c?&#x27;flex&#x27;:&#x27;none&#x27;;
   this.textContent=c?&#x27;▶ メニューを開く&#x27;:&#x27;◀ メニューをたたんでチャット&#x27;;
   this.setAttribute(&#x27;aria-expanded&#x27;,String(!c));
-};
+  resetPanelScroll();
+});
 function addChat(text,mine){
   var d=document.createElement(&#x27;div&#x27;);
   d.className=&#x27;chatmsg&#x27;+(mine===true?&#x27; mine&#x27;:mine===&#x27;sys&#x27;?&#x27; sys&#x27;:&#x27;&#x27;);
